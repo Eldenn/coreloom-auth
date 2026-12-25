@@ -1,0 +1,54 @@
+# AGENTS.md
+
+How to work on Coreloom Auth, for coding agents and people.
+
+## What this is
+
+One account for every Coreloom service: self-hosted Logto, a sign-in page and an account center on
+top of it, and a package that connects an AdonisJS service. There is no API of our own here: Logto
+already provides the ones the two apps need.
+
+## Map
+
+| Path | What | State |
+| --- | --- | --- |
+| `docker-compose.yml` | Logto, its PostgreSQL and Mailpit, for development | here |
+| `packages/auth-policy` | Password rules, shared by the pages and Logto's settings | here |
+| `packages/config` | Shared TypeScript settings | here |
+| `packages/provisioning` | Logto's settings and the list of services, as code | next |
+| `apps/login` | Sign-in page, on the same origin as Logto | planned |
+| `packages/adonis` | `@coreloom-auth/adonis`, what a service installs | planned |
+| `apps/account` | Account center | planned |
+
+## Rules
+
+- Write code, comments, messages and commits in English, whatever the conversation's language.
+- Pin exact versions everywhere: no `latest`, `^` or `~`.
+- TypeScript is `strict`: no `any`, no `@ts-ignore`, no `!`, and no `as` to silence the compiler.
+- Use named exports, except where a framework requires a default one.
+- Build interfaces with [Coreloom UI](https://github.com/Eldenn/coreloom-ui), and give every new
+  string in English and French.
+- Comment only to explain why.
+
+## Security
+
+- Never commit a secret, a token or a `.env` file.
+- A service never receives a token in the browser: it keeps its own session, in an `HttpOnly` cookie.
+- Link an existing account by email only when Logto has verified that email.
+- Consent is automatic for declared Coreloom services only; refuse any other application.
+- Never turn on Logto's `DEV_FEATURES_ENABLED`.
+- Never expose Logto's admin console publicly.
+
+## Git
+
+- Work on a branch, one subject per pull request, and never push to `main`.
+- Write Conventional Commits: `type(scope): summary`.
+- Never rewrite pushed history.
+
+## Before a pull request
+
+```bash
+pnpm lint && pnpm check-types && pnpm test && pnpm build
+```
+
+When `docker-compose.yml` changes, also run `pnpm logto:up && pnpm logto:check`.

@@ -1,0 +1,59 @@
+# Local development only: the credentials below are public, and every port is bound to this machine.
+name: coreloom-auth
+
+services:
+  # Only Logto uses this database, so its port is not published.
+  postgres:
+    image: postgres:17.12-alpine3.25
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: logto
+      POSTGRES_PASSWORD: logto
+      POSTGRES_DB: logto
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: during the first start, the image runs a temporary server on the socket alone.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "logto", "-d", "logto"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  logto:
+    # Changing this version: see "Upgrade Logto" in README.md.
+    image: ghcr.io/logto-io/logto:1.47.0
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # The seed fills an empty database and leaves a seeded one alone.
+    entrypoint: ["sh", "-c", "npm run cli db seed -- --swe && npm start"]
+    ports:
+      - "127.0.0.1:3001:3001"
+      - "127.0.0.1:3002:3002"
+    environment:
+      DB_URL: postgres://logto:logto@postgres:5432/logto
+      ENDPOINT: ${LOGTO_ENDPOINT:-http://localhost:3001}
+      ADMIN_ENDPOINT: ${LOGTO_ADMIN_ENDPOINT:-http://localhost:3002}
+    healthcheck:
+      test:
+        - CMD
+        - wget
+        - -q
+        - -O
+        - /dev/null
+        - http://127.0.0.1:3001/oidc/.well-known/openid-configuration
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 120s
+
+  # Catches every email Logto sends: nothing leaves this machine.
+  mailpit:
+    image: axllent/mailpit:v1.30.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8026}:8025"
+
+volumes:
+  postgres-data:
