@@ -6,17 +6,19 @@
     "node": ">=26.3.0"
   },
   "scripts": {
+    "dev": "pnpm --filter @coreloom-auth/login dev",
     "build": "turbo build",
     "check-types": "turbo check-types",
     "lint": "biome check .",
     "test": "turbo test",
-    "logto:up": "docker compose up -d --wait --wait-timeout 300",
+    "logto:up": "docker compose up -d --build --wait --wait-timeout 300",
     "logto:check": "node scripts/check-logto.mjs",
     "logto:access": "node scripts/create-logto-credentials.mjs",
     "logto:plan": "pnpm --filter @coreloom-auth/provisioning --silent cli plan",
     "logto:apply": "pnpm --filter @coreloom-auth/provisioning --silent cli apply",
     "logto:credentials": "pnpm --filter @coreloom-auth/provisioning --silent cli credentials",
     "logto:test": "pnpm --filter @coreloom-auth/provisioning test:live",
+    "test:e2e": "pnpm --filter @coreloom-auth/login test:e2e",
     "logto:upgrade": "sh scripts/upgrade-logto.sh",
     "logto:down": "docker compose down"
   },

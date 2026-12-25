@@ -3,7 +3,7 @@ import type { Environment } from './environment.ts'
 
 export type ManagementApi = {
   get: <Output>(path: string, output: z.ZodType<Output>) => Promise<Output>
-  send: (method: 'POST' | 'PUT' | 'PATCH', path: string, body: unknown) => Promise<void>
+  send: (method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body: unknown) => Promise<void>
 }
 
 // The name of the Management API in a self-hosted Logto, whatever its address: nothing is sent there.
