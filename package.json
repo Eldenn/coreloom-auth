@@ -12,6 +12,11 @@
     "test": "turbo test",
     "logto:up": "docker compose up -d --wait --wait-timeout 300",
     "logto:check": "node scripts/check-logto.mjs",
+    "logto:access": "node scripts/create-logto-credentials.mjs",
+    "logto:plan": "pnpm --filter @coreloom-auth/provisioning --silent cli plan",
+    "logto:apply": "pnpm --filter @coreloom-auth/provisioning --silent cli apply",
+    "logto:credentials": "pnpm --filter @coreloom-auth/provisioning --silent cli credentials",
+    "logto:test": "pnpm --filter @coreloom-auth/provisioning test:live",
     "logto:upgrade": "sh scripts/upgrade-logto.sh",
     "logto:down": "docker compose down"
   },

@@ -15,8 +15,8 @@ already provides the ones the two apps need.
 | `docker-compose.yml` | Logto, its PostgreSQL and Mailpit, for development | here |
 | `packages/auth-policy` | Password rules, shared by the pages and Logto's settings | here |
 | `packages/config` | Shared TypeScript settings | here |
-| `packages/provisioning` | Logto's settings and the list of services, as code | next |
-| `apps/login` | Sign-in page, on the same origin as Logto | planned |
+| `packages/provisioning` | Logto's settings and the list of services, as code | here |
+| `apps/login` | Sign-in page, on the same origin as Logto | next |
 | `packages/adonis` | `@coreloom-auth/adonis`, what a service installs | planned |
 | `apps/account` | Account center | planned |
 
@@ -29,6 +29,8 @@ already provides the ones the two apps need.
 - Build interfaces with [Coreloom UI](https://github.com/Eldenn/coreloom-ui), and give every new
   string in English and French.
 - Comment only to explain why.
+- Change Logto's settings in `packages/provisioning`, never in its console: the next `apply` would
+  undo it, and no other installation would have it.
 
 ## Security
 
@@ -51,4 +53,8 @@ already provides the ones the two apps need.
 pnpm lint && pnpm check-types && pnpm test && pnpm build
 ```
 
-When `docker-compose.yml` changes, also run `pnpm logto:up && pnpm logto:check`.
+When `docker-compose.yml` or `packages/provisioning` changes, also run the stack:
+
+```bash
+pnpm logto:up && pnpm logto:check && pnpm logto:access && pnpm logto:apply && pnpm logto:test
+```

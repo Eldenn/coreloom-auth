@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { describePolicy } from './describe.js'
-import { validatePassword } from './validate.js'
+import { describePolicy } from './describe.ts'
+import { validatePassword } from './validate.ts'
 
 describe('validatePassword', () => {
   it('passes a strong password', () => {

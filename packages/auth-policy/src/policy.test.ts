@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PASSWORD_POLICY, toLogtoPasswordPolicy } from './policy.js'
+import { PASSWORD_POLICY, toLogtoPasswordPolicy } from './policy.ts'
 
 describe('PASSWORD_POLICY', () => {
   it('pins the canonical values', () => {

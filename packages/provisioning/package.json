@@ -1,0 +1,22 @@
+{
+  "name": "@coreloom-auth/provisioning",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "cli": "node --env-file-if-exists=../../.env src/cli.ts",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run --dir src",
+    "test:live": "node --env-file-if-exists=../../.env node_modules/vitest/vitest.mjs run --dir live"
+  },
+  "dependencies": {
+    "@coreloom-auth/auth-policy": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@coreloom-auth/config": "workspace:*",
+    "@types/node": "26.6.11",
+    "typescript": "6.0.3",
+    "vitest": "4.1.9"
+  }
+}
