@@ -1,0 +1,12 @@
+{
+  "extends": "@coreloom-auth/config/tsconfig/react",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["vite/client", "node"],
+    "paths": { "@/*": ["./src/*"] },
+    // Coreloom UI is written without these two, and its files stay as they are upstream.
+    "noUncheckedIndexedAccess": false,
+    "exactOptionalPropertyTypes": false
+  },
+  "include": ["src", "e2e", "*.config.ts"]
+}

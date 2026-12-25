@@ -5,6 +5,21 @@
     "clientKind": "git",
     "useIgnoreFile": true
   },
+  "files": {
+    "includes": [
+      "**",
+      "!apps/login/src/routeTree.gen.ts",
+      "!apps/login/src/components/ui",
+      "!apps/login/src/components/auth-layout.tsx",
+      "!apps/login/src/components/login-form.tsx",
+      "!apps/login/src/components/password-reset-form.tsx",
+      "!apps/login/src/components/verify-form.tsx",
+      "!apps/login/src/lib/i18n.tsx",
+      "!apps/login/src/lib/link.tsx",
+      "!apps/login/src/lib/utils.ts",
+      "!apps/login/src/styles"
+    ]
+  },
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

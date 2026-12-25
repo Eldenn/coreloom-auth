@@ -3,6 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./environment": "./src/environment.ts",
+    "./management-api": "./src/management-api.ts",
+    "./services": "./src/services.ts",
+    "./plan": "./src/plan.ts"
+  },
   "scripts": {
     "cli": "node --env-file-if-exists=../../.env src/cli.ts",
     "check-types": "tsc --noEmit",

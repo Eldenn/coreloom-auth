@@ -2,8 +2,8 @@
 
 One account for every Coreloom service, built on self-hosted [Logto](https://logto.io).
 
-**Status: in progress.** Logto runs locally, configured from this repository, with its own pages. The
-Coreloom sign-in page, the AdonisJS package and the account center come next; `AGENTS.md` lists what is here and what is planned.
+**Status: in progress.** Logto runs locally, configured from this repository, behind the Coreloom
+sign-in page. The AdonisJS package and the account center come next; `AGENTS.md` lists what is here and what is planned.
 
 ## Quick start
 
@@ -22,13 +22,29 @@ pnpm logto:apply   # applies the settings and declares the services
 
 | Service | Address |
 | --- | --- |
-| Logto (sign-in, OpenID Connect) | http://localhost:3001 |
+| Sign-in page and Logto (OpenID Connect) | http://localhost:3001 |
 | Logto admin console | http://localhost:3002 |
 | Mailpit (every outgoing email) | http://localhost:8026 |
 
 The first visit to the console asks you to create its administrator; it is for looking, since the
 settings live in this repository. `pnpm logto:down` stops everything and keeps the data;
 `docker compose down -v` also deletes it.
+
+## The sign-in page
+
+`apps/login` replaces Logto's own pages: sign-in, account creation, forgotten password, in English
+and French, dark and light. Its image serves them and sends `/api`, `/oidc`, `/.well-known` and
+`/consent` to Logto, because both must share one address: the pages rely on Logto's cookie.
+
+`pnpm dev` serves the pages on http://localhost:5175 with live reload. Start a sign-in from a
+service, then change the port in the address from 3001 to 5175.
+
+`pnpm test:e2e` runs them in Chromium against the running stack. Install it once with
+`pnpm --filter @coreloom-auth/login exec playwright install chromium`, and stop Coreloom Crew first:
+the tests take its place on port 3334.
+
+Logto checks new passwords against leaked ones at `api.pwnedpasswords.com`. Without access to it,
+nobody can create an account or change a password.
 
 ## Logto's settings
 
@@ -64,6 +80,7 @@ with the role "Logto Management API access" in the console, then set every varia
 | `pnpm lint` | Biome, on the whole repository |
 | `pnpm check-types` | TypeScript, in every package |
 | `pnpm test` | Unit tests |
+| `pnpm test:e2e` | The pages in a browser, against the running stack |
 | `pnpm build` | Builds every package that has a build |
 
 ## Upgrade Logto

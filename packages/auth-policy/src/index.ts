@@ -1,4 +1,4 @@
-export type { PasswordRequirement } from './describe.ts'
+export type { PasswordRequirement, PolicyLocale } from './describe.ts'
 export { describePolicy } from './describe.ts'
 export type { LogtoPasswordPolicy } from './policy.ts'
 export { PASSWORD_POLICY, toLogtoPasswordPolicy } from './policy.ts'

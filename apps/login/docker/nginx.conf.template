@@ -1,0 +1,48 @@
+# Serves the Coreloom pages and sends the rest to Logto. Both must share one address: the pages rely
+# on Logto's cookie. The image fills in LOGTO_UPSTREAM and NGINX_LOCAL_RESOLVERS when it starts.
+
+# Behind a proxy that ends TLS, keep what it says about the original request.
+map $http_x_forwarded_proto $original_proto {
+    default $http_x_forwarded_proto;
+    ""      $scheme;
+}
+
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+    root /usr/share/nginx/html;
+    client_max_body_size 10m;
+
+    # Logto's own pages under /api, /oidc and /consent send their own headers.
+    set $csp "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
+
+    # /consent: Logto accepts for our declared services there, and only for them.
+    location ~ ^/(api|oidc|\.well-known|consent)(/|$) {
+        # A variable makes nginx look the name up again when Logto's container is replaced.
+        resolver ${NGINX_LOCAL_RESOLVERS} valid=10s;
+        set $logto ${LOGTO_UPSTREAM};
+        proxy_pass $logto;
+        proxy_http_version 1.1;
+        proxy_set_header Host $http_host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $original_proto;
+        proxy_buffer_size 16k;
+        proxy_buffers 8 16k;
+    }
+
+    # Their names change with their content.
+    location /assets/ {
+        try_files $uri =404;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        add_header X-Content-Type-Options "nosniff";
+    }
+
+    location / {
+        try_files $uri /index.html;
+        add_header Cache-Control "no-cache";
+        add_header Content-Security-Policy $csp;
+        add_header Referrer-Policy "no-referrer";
+        add_header X-Content-Type-Options "nosniff";
+    }
+}

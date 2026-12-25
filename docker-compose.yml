@@ -28,8 +28,8 @@ services:
         condition: service_healthy
     # The seed fills an empty database and leaves a seeded one alone.
     entrypoint: ["sh", "-c", "npm run cli db seed -- --swe && npm start"]
+    # Only the console: everything else goes through the sign-in page, on Logto's address.
     ports:
-      - "127.0.0.1:3001:3001"
       - "127.0.0.1:3002:3002"
     environment:
       DB_URL: postgres://logto:logto@postgres:5432/logto
@@ -47,6 +47,25 @@ services:
       timeout: 5s
       retries: 12
       start_period: 120s
+
+  # The Coreloom pages, and Logto behind them on the same address.
+  login:
+    build:
+      context: .
+      dockerfile: apps/login/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      logto:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3001:8080"
+    environment:
+      LOGTO_UPSTREAM: http://logto:3001
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/oidc/.well-known/openid-configuration"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
 
   # Catches every email Logto sends: nothing leaves this machine.
   mailpit:

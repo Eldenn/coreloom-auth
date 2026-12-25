@@ -16,8 +16,8 @@ already provides the ones the two apps need.
 | `packages/auth-policy` | Password rules, shared by the pages and Logto's settings | here |
 | `packages/config` | Shared TypeScript settings | here |
 | `packages/provisioning` | Logto's settings and the list of services, as code | here |
-| `apps/login` | Sign-in page, on the same origin as Logto | next |
-| `packages/adonis` | `@coreloom-auth/adonis`, what a service installs | planned |
+| `apps/login` | Sign-in page, on the same origin as Logto | here |
+| `packages/adonis` | `@coreloom-auth/adonis`, what a service installs | next |
 | `apps/account` | Account center | planned |
 
 ## Rules
@@ -32,11 +32,16 @@ already provides the ones the two apps need.
 - Change Logto's settings in `packages/provisioning`, never in its console: the next `apply` would
   undo it, and no other installation would have it.
 
+- `apps/login/src/components/ui`, the `*-form.tsx` and `auth-layout.tsx` blocks, and
+  `src/lib/{i18n,link,utils}` come from Coreloom UI: change them there first. `ui/form.tsx` and
+  `lib/i18n.tsx` are cut down to what the pages use, so never overwrite them with `shadcn add`.
+
 ## Security
 
 - Never commit a secret, a token or a `.env` file.
 - A service never receives a token in the browser: it keeps its own session, in an `HttpOnly` cookie.
 - Link an existing account by email only when Logto has verified that email.
+- `/consent` belongs to Logto, which accepts for our own services on the server. Never accept from the page.
 - Consent is automatic for declared Coreloom services only; refuse any other application.
 - Never turn on Logto's `DEV_FEATURES_ENABLED`.
 - Never expose Logto's admin console publicly.
@@ -53,8 +58,8 @@ already provides the ones the two apps need.
 pnpm lint && pnpm check-types && pnpm test && pnpm build
 ```
 
-When `docker-compose.yml` or `packages/provisioning` changes, also run the stack:
+When `docker-compose.yml`, `apps/login` or `packages/provisioning` changes, also run the stack:
 
 ```bash
-pnpm logto:up && pnpm logto:check && pnpm logto:access && pnpm logto:apply && pnpm logto:test
+pnpm logto:up && pnpm logto:check && pnpm logto:access && pnpm logto:apply && pnpm logto:test && pnpm test:e2e
 ```
