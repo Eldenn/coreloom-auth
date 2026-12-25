@@ -17,8 +17,8 @@ already provides the ones the two apps need.
 | `packages/config` | Shared TypeScript settings | here |
 | `packages/provisioning` | Logto's settings and the list of services, as code | here |
 | `apps/login` | Sign-in page, on the same origin as Logto | here |
-| `packages/adonis` | `@coreloom-auth/adonis`, what a service installs | next |
-| `apps/account` | Account center | planned |
+| `packages/adonis` | `@coreloom-auth/adonis`, what a service installs | here |
+| `apps/account` | Account center | next |
 
 ## Rules
 
@@ -31,7 +31,6 @@ already provides the ones the two apps need.
 - Comment only to explain why.
 - Change Logto's settings in `packages/provisioning`, never in its console: the next `apply` would
   undo it, and no other installation would have it.
-
 - `apps/login/src/components/ui`, the `*-form.tsx` and `auth-layout.tsx` blocks, and
   `src/lib/{i18n,link,utils}` come from Coreloom UI: change them there first. `ui/form.tsx` and
   `lib/i18n.tsx` are cut down to what the pages use, so never overwrite them with `shadcn add`.
@@ -43,6 +42,8 @@ already provides the ones the two apps need.
 - Link an existing account by email only when Logto has verified that email.
 - `/consent` belongs to Logto, which accepts for our own services on the server. Never accept from the page.
 - Consent is automatic for declared Coreloom services only; refuse any other application.
+- Allow Logto to call exact private addresses only, with `SSRF_ALLOWED_ADDRESSES`: never turn its
+  protection off.
 - Never turn on Logto's `DEV_FEATURES_ENABLED`.
 - Never expose Logto's admin console publicly.
 
@@ -58,7 +59,7 @@ already provides the ones the two apps need.
 pnpm lint && pnpm check-types && pnpm test && pnpm build
 ```
 
-When `docker-compose.yml`, `apps/login` or `packages/provisioning` changes, also run the stack:
+When `docker-compose.yml`, `apps/login`, `packages/adonis` or `packages/provisioning` changes, also run the stack:
 
 ```bash
 pnpm logto:up && pnpm logto:check && pnpm logto:access && pnpm logto:apply && pnpm logto:test && pnpm test:e2e

@@ -51,6 +51,17 @@ describe('buildPlan', () => {
     })
   })
 
+  it('gives Logto its own way to a service, apart from the one of browsers', async () => {
+    const { api, state } = fakeLogto()
+    await applyAll(api, { ...env, CREW_INTERNAL_API_URL: 'http://crew:3334' })
+    expect(state.applications[0]).toMatchObject({
+      oidcClientMetadata: {
+        redirectUris: ['https://api.crew.test/auth/callback'],
+        backchannelLogoutUri: 'http://crew:3334/auth/backchannel-logout',
+      },
+    })
+  })
+
   it('takes back a redirect address added by hand', async () => {
     const { api, state } = fakeLogto()
     await applyAll(api)

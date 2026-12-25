@@ -7,6 +7,8 @@ export type Service = {
   description: string
   /** Public address of its API, which handles the sign-in. */
   apiUrl: string
+  /** Its API as Logto reaches it, to close sessions: not always the public address, in Docker. */
+  internalApiUrl: string
   /** Public address of its pages, where the browser returns after a sign-out. */
   webUrl: string
 }
@@ -19,6 +21,7 @@ export function declaredServices(env: Environment): readonly Service[] {
       name: 'Coreloom Crew',
       description: 'Tasks, for people and their teams of agents.',
       apiUrl: env.CREW_API_URL,
+      internalApiUrl: env.CREW_INTERNAL_API_URL ?? env.CREW_API_URL,
       webUrl: env.CREW_WEB_URL,
     },
   ]
@@ -32,7 +35,7 @@ export function applicationOf(service: Service) {
     oidcClientMetadata: {
       redirectUris: [`${service.apiUrl}/auth/callback`],
       postLogoutRedirectUris: [service.webUrl],
-      backchannelLogoutUri: `${service.apiUrl}/auth/backchannel-logout`,
+      backchannelLogoutUri: `${service.internalApiUrl}/auth/backchannel-logout`,
       backchannelLogoutSessionRequired: true,
     },
     customData: { coreloomService: service.key },

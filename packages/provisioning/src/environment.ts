@@ -17,6 +17,7 @@ const environmentSchema = z
     SMTP_PASSWORD: z.string().optional(),
     CREW_API_URL: webUrl,
     CREW_WEB_URL: webUrl,
+    CREW_INTERNAL_API_URL: webUrl.optional(),
   })
   .refine((env) => (env.SMTP_USER === undefined) === (env.SMTP_PASSWORD === undefined), {
     path: ['SMTP_USER'],

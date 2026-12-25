@@ -9,6 +9,7 @@ import {
   NEW_PASSWORD,
   newEmail,
   PASSWORD,
+  personAtCrew,
   readCode,
   register,
   test,
@@ -28,23 +29,52 @@ test('creates an account, then signs in with it', async ({ page, comeFromCrew })
   await comeFromCrew()
   await expectAccessible(page)
   await register(page, email)
-  await expectBackAtCrew(page)
+  await expectBackAtCrew(page, email)
 
   await page.context().clearCookies()
   await comeFromCrew()
   await page.getByLabel('Email').fill(email)
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expectBackAtCrew(page)
+  await expectBackAtCrew(page, email)
 })
 
 test('lets a person already signed in go straight through', async ({ page, comeFromCrew }) => {
+  const email = newEmail()
   await comeFromCrew()
-  await register(page, newEmail())
-  await expectBackAtCrew(page)
+  await register(page, email)
+  await expectBackAtCrew(page, email)
   await page.goto('about:blank')
   await comeFromCrew()
-  await expectBackAtCrew(page)
+  await expectBackAtCrew(page, email)
+})
+
+test('signs out of Crew and of Logto', async ({ page, comeFromCrew }) => {
+  const email = newEmail()
+  await comeFromCrew()
+  await register(page, email)
+  await expectBackAtCrew(page, email)
+
+  const answer = await page.request.post(`${env.CREW_API_URL}/auth/logout`)
+  await page.goto((await answer.json()).redirectTo)
+  await page.waitForURL(`${env.CREW_WEB_URL}/`)
+  expect(await personAtCrew(page)).toBeUndefined()
+  await comeFromCrew()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+})
+
+test('closes the session at Crew when the person signs out elsewhere', async ({
+  page,
+  comeFromCrew,
+}) => {
+  const email = newEmail()
+  await comeFromCrew()
+  await register(page, email)
+  await expectBackAtCrew(page, email)
+
+  // What another service opens: Crew only learns it from Logto.
+  await page.goto(`${env.LOGTO_ENDPOINT}/oidc/session/end`)
+  await expect.poll(() => personAtCrew(page)).toBeUndefined()
 })
 
 test('refuses a wrong code and a weak or leaked password, then goes on', async ({
@@ -52,7 +82,7 @@ test('refuses a wrong code and a weak or leaked password, then goes on', async (
   comeFromCrew,
 }) => {
   const email = newEmail()
-  await comeFromCrew({ first_screen: 'register' })
+  await comeFromCrew('register')
   await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
   await expectAccessible(page)
   await page.getByLabel('Email').fill(email)
@@ -78,7 +108,7 @@ test('refuses a wrong code and a weak or leaked password, then goes on', async (
   await expect(page.getByText('appeared in a data leak')).toBeVisible()
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
   await page.getByRole('button', { name: 'Create account' }).click()
-  await expectBackAtCrew(page)
+  await expectBackAtCrew(page, email)
 })
 
 test('says that an account exists only to the owner of the address', async ({
@@ -88,7 +118,7 @@ test('says that an account exists only to the owner of the address', async ({
   const email = newEmail()
   await comeFromCrew()
   await register(page, email)
-  await expectBackAtCrew(page)
+  await expectBackAtCrew(page, email)
 
   await page.context().clearCookies()
   await comeFromCrew()
@@ -101,14 +131,14 @@ test('says that an account exists only to the owner of the address', async ({
   await expect(page.getByLabel('Email')).toHaveValue(email)
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expectBackAtCrew(page)
+  await expectBackAtCrew(page, email)
 })
 
 test('resets a forgotten password and signs in', async ({ page, comeFromCrew }) => {
   const email = newEmail()
   await comeFromCrew()
   await register(page, email)
-  await expectBackAtCrew(page)
+  await expectBackAtCrew(page, email)
 
   await page.context().clearCookies()
   await comeFromCrew()
@@ -126,11 +156,11 @@ test('resets a forgotten password and signs in', async ({ page, comeFromCrew }) 
   await expect(page.getByText('This is already your password.')).toBeVisible()
   await page.getByLabel('Password', { exact: true }).fill(NEW_PASSWORD)
   await page.getByRole('button', { name: 'Save and sign in' }).click()
-  await expectBackAtCrew(page)
+  await expectBackAtCrew(page, email)
 })
 
 test('does not tell whether a reset address has an account', async ({ page, comeFromCrew }) => {
-  await comeFromCrew({ first_screen: 'reset_password' })
+  await comeFromCrew('reset-password')
   await page.getByLabel('Email').fill(newEmail())
   await page.getByRole('button', { name: 'Send the code' }).click()
   await expect(page.getByText('If an account uses this email')).toBeVisible()
@@ -143,7 +173,7 @@ test.describe('in a French browser', () => {
 
   test('speaks French, emails included, and switches', async ({ page, comeFromCrew }) => {
     const email = newEmail()
-    await comeFromCrew({ first_screen: 'register' })
+    await comeFromCrew('register')
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
     await page.getByLabel('E-mail').fill(email)
     await page.getByRole('button', { name: 'Envoyer le code' }).click()
@@ -181,9 +211,10 @@ test('never consents for an application that is not ours', async ({ page, comeFr
   })
   const stranger = (await listApplications(api)).find((application) => application.name === name)
   try {
+    const email = newEmail()
     await comeFromCrew()
-    await register(page, newEmail())
-    await expectBackAtCrew(page)
+    await register(page, email)
+    await expectBackAtCrew(page, email)
     await page.goto(authorizationUrl(stranger?.id ?? '', { scope: 'openid' }))
     await expect(page).toHaveURL(/\/consent/)
   } finally {

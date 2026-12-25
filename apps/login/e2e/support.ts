@@ -1,7 +1,5 @@
 import { randomUUID } from 'node:crypto'
 import { readEnvironment } from '@coreloom-auth/provisioning/environment'
-import { connect } from '@coreloom-auth/provisioning/management-api'
-import { findApplication, listApplications } from '@coreloom-auth/provisioning/plan'
 import { test as base, expect, type Page } from '@playwright/test'
 
 export const env = readEnvironment(process.env)
@@ -48,10 +46,16 @@ export function authorizationUrl(clientId: string, extra: Record<string, string>
   return `${env.LOGTO_ENDPOINT}/oidc/auth?${query}`
 }
 
-/** Waits until the browser is back at Coreloom Crew with a code to exchange. */
-export async function expectBackAtCrew(page: Page): Promise<void> {
-  await page.waitForURL((url) => url.href.startsWith(`${env.CREW_API_URL}/auth/callback`))
-  expect(new URL(page.url()).searchParams.get('code')).toBeTruthy()
+/** Who Coreloom Crew says is signed in, in this browser. */
+export async function personAtCrew(page: Page): Promise<string | undefined> {
+  const response = await page.request.get(`${env.CREW_API_URL}/auth/me`)
+  return response.ok() ? (await response.json()).email : undefined
+}
+
+/** Waits until the browser is back at Coreloom Crew, signed in. */
+export async function expectBackAtCrew(page: Page, email: string): Promise<void> {
+  await page.waitForURL(`${env.CREW_WEB_URL}/`)
+  expect(await personAtCrew(page)).toBe(email)
 }
 
 export async function register(page: Page, email: string): Promise<void> {
@@ -64,8 +68,8 @@ export async function register(page: Page, email: string): Promise<void> {
 }
 
 type Fixtures = {
-  /** Opens the pages the way Coreloom Crew does, with more OpenID Connect parameters if needed. */
-  comeFromCrew: (extra?: Record<string, string>) => Promise<void>
+  /** Opens the pages the way Coreloom Crew does. */
+  comeFromCrew: (screen?: 'register' | 'reset-password') => Promise<void>
 }
 
 export const test = base.extend<Fixtures>({
@@ -74,10 +78,8 @@ export const test = base.extend<Fixtures>({
     page.on('console', (message) => {
       if (message.text().includes('Content Security Policy')) blocked.push(message.text())
     })
-    const crew = findApplication(await listApplications(await connect(env)), 'crew')
-    if (!crew) throw new Error('Run `pnpm logto:apply` first')
-    await use(async (extra) => {
-      await page.goto(authorizationUrl(crew.id, extra))
+    await use(async (screen) => {
+      await page.goto(`${env.CREW_API_URL}/auth/login${screen ? `?screen=${screen}` : ''}`)
     })
     expect(blocked).toEqual([])
   },
