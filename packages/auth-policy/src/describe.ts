@@ -1,5 +1,5 @@
-import { PASSWORD_POLICY } from './policy.js'
-import type { PasswordRuleCode } from './validate.js'
+import { PASSWORD_POLICY } from './policy.ts'
+import type { PasswordRuleCode } from './validate.ts'
 
 export interface PasswordRequirement {
   code: PasswordRuleCode

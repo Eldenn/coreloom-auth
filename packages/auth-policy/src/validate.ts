@@ -1,4 +1,4 @@
-import { PASSWORD_POLICY } from './policy.js'
+import { PASSWORD_POLICY } from './policy.ts'
 
 export const PASSWORD_RULES = ['min-length', 'character-types', 'repetition', 'user-info'] as const
 export type PasswordRuleCode = (typeof PASSWORD_RULES)[number]
