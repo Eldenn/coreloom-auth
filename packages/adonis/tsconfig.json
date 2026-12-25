@@ -1,0 +1,7 @@
+{
+  "extends": "@coreloom-auth/config/tsconfig/node",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["src", "tests", "live"]
+}

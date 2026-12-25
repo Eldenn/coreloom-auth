@@ -3,7 +3,7 @@
 One account for every Coreloom service, built on self-hosted [Logto](https://logto.io).
 
 **Status: in progress.** Logto runs locally, configured from this repository, behind the Coreloom
-sign-in page. The AdonisJS package and the account center come next; `AGENTS.md` lists what is here and what is planned.
+sign-in page, and AdonisJS services connect to it with a package. The account center comes next; `AGENTS.md` lists what is here and what is planned.
 
 ## Quick start
 
@@ -41,10 +41,21 @@ service, then change the port in the address from 3001 to 5175.
 
 `pnpm test:e2e` runs them in Chromium against the running stack. Install it once with
 `pnpm --filter @coreloom-auth/login exec playwright install chromium`, and stop Coreloom Crew first:
-the tests take its place on port 3334.
+the tests take its place on ports 3334 and 5174.
 
 Logto checks new passwords against leaked ones at `api.pwnedpasswords.com`. Without access to it,
 nobody can create an account or change a password.
+
+## Connect a service
+
+[`packages/adonis`](packages/adonis/README.md) gives an AdonisJS service its sign-in and sign-out,
+and closes its session when the person signs out of another one. It is not on npm yet.
+
+Logto calls each service to close its sessions. From its container, `localhost` is not this machine:
+`CREW_INTERNAL_API_URL` says how to reach the API, which must then listen on `0.0.0.0`. Logto also
+refuses private addresses unless `docker-compose.yml` allows them: see `LOGTO_ALLOWED_ADDRESSES` in
+`.env.example`. When a session stays open after a sign-out elsewhere, look there first, since Logto
+says nothing about a call that failed.
 
 ## Logto's settings
 

@@ -31,9 +31,15 @@ services:
     # Only the console: everything else goes through the sign-in page, on Logto's address.
     ports:
       - "127.0.0.1:3002:3002"
+    # Services run on this machine during development: Logto calls them to close sessions.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       DB_URL: postgres://logto:logto@postgres:5432/logto
       ENDPOINT: ${LOGTO_ENDPOINT:-http://localhost:3001}
+      # Logto refuses to call private addresses. These are the ones of this machine, seen from a
+      # container: Docker Engine's, then Docker Desktop's.
+      SSRF_ALLOWED_ADDRESSES: ${LOGTO_ALLOWED_ADDRESSES:-172.17.0.1,192.168.65.254,fdc4:f303:9324::254}
       ADMIN_ENDPOINT: ${LOGTO_ADMIN_ENDPOINT:-http://localhost:3002}
     healthcheck:
       test:

@@ -1,0 +1,58 @@
+{
+  "name": "@coreloom-auth/adonis",
+  "version": "0.1.0",
+  "description": "Connects an AdonisJS service to Coreloom Auth.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Eldenn/coreloom-auth.git",
+    "directory": "packages/adonis"
+  },
+  "type": "module",
+  "files": [
+    "build"
+  ],
+  "exports": {
+    ".": "./build/index.js",
+    "./provider": "./build/provider.js",
+    "./testing": "./build/testing.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "check-types": "tsc --noEmit",
+    "test": "vitest run --dir tests",
+    "live": "node --env-file-if-exists=../../.env live/serve.ts"
+  },
+  "dependencies": {
+    "jose": "6.3.1",
+    "openid-client": "6.9.1"
+  },
+  "peerDependencies": {
+    "@adonisjs/core": "^7.3.4",
+    "@adonisjs/lucid": "^22.4.2",
+    "@adonisjs/session": "^8.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@adonisjs/lucid": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@adonisjs/auth": "10.1.0",
+    "@adonisjs/core": "7.3.4",
+    "@adonisjs/lucid": "22.4.2",
+    "@adonisjs/session": "8.1.0",
+    "@coreloom-auth/config": "workspace:*",
+    "@coreloom-auth/provisioning": "workspace:*",
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-socket": "0.3.5",
+    "@types/luxon": "3.7.1",
+    "@types/node": "26.6.11",
+    "luxon": "3.7.2",
+    "pg": "8.21.0",
+    "reflect-metadata": "0.2.2",
+    "typescript": "6.0.3",
+    "vitest": "4.1.9",
+    "zod": "4.6.7"
+  }
+}
