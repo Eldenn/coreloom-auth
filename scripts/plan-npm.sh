@@ -1,0 +1,21 @@
+#!/bin/sh
+# Says whether @coreloom-auth/adonis has a version that npm does not know yet. Read by
+# .github/workflows/release.yml.
+set -eu
+cd "$(dirname "$0")/.."
+
+name=@coreloom-auth/adonis
+version=$(node -p "require('./packages/adonis/package.json').version")
+status=$(curl -s -o /dev/null -w '%{http_code}' "https://registry.npmjs.org/$name")
+if [ "$status" = 404 ]; then
+  # npm trusts a workflow for a package that exists only.
+  echo "::warning::$name is not on npm: publish its first version by hand, see .changeset/README.md." >&2
+elif [ "$status" != 200 ]; then
+  echo "npm answered $status." >&2
+  exit 1
+elif npm view "$name@$version" version 2>/dev/null | grep -q .; then
+  echo "$name@$version is already on npm." >&2
+else
+  echo "Publishing $name@$version." >&2
+  echo "publish=true"
+fi

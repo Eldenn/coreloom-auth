@@ -1,0 +1,25 @@
+name: Changeset
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  required:
+    # The pull request that raises the version uses the changesets, and adds none.
+    if: github.head_ref != 'changeset-release/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -z "$(git diff --name-only --diff-filter=A "$BASE...HEAD" -- '.changeset/*.md')" ]; then
+            echo "::error::Say what changes for people: pnpm changeset (or pnpm changeset add --empty). See .changeset/README.md."
+            exit 1
+          fi
