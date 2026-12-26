@@ -13,6 +13,9 @@ if [ "$status" = 404 ]; then
 elif [ "$status" != 200 ]; then
   echo "npm answered $status." >&2
   exit 1
+elif [ "$(npm view "$name" version)" = 0.0.0-stage ]; then
+  # What npm shows until someone approves the first version.
+  echo "::warning::The first version of $name waits for an approval on npmjs.com, in Staged Packages." >&2
 elif npm view "$name@$version" version 2>/dev/null | grep -q .; then
   echo "$name@$version is already on npm." >&2
 else
