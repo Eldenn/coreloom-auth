@@ -56,6 +56,7 @@ already provides the ones the two apps need.
 - Work on a branch, one subject per pull request, and never push to `main`.
 - Write Conventional Commits: `type(scope): summary`.
 - Never rewrite pushed history.
+- Add a changeset to every pull request: see `.changeset/README.md`. Never raise a version by hand.
 
 ## Before a pull request
 

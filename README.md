@@ -35,9 +35,11 @@ settings live in this repository. `pnpm logto:down` stops everything and keeps t
 [Coreloom Hub](https://github.com/Eldenn/coreloom-hub) will install it with the first app that needs
 it: [`hub/`](hub/README.md) holds what it reads.
 
-To publish a version, open the "Release" workflow in the Actions of GitHub, choose "Run workflow" on
-`main`, and give its number. It publishes the images on GitHub's registry, and a release with
-`coreloom.yaml` and `compose.yaml` tied to those exact images, which go into the Hub's catalog.
+## Release
+
+Each pull request says what it changes for people, with `pnpm changeset`. From there, a "version
+packages" pull request keeps itself up to date: merging it publishes the images, the release that goes
+into the Hub's catalog, and `@coreloom-auth/adonis` on npm. See [`.changeset`](.changeset/README.md).
 
 ## The sign-in page
 

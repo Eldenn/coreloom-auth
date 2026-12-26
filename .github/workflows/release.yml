@@ -1,25 +1,76 @@
 name: Release
 
+# On every push to main, see .changeset/README.md:
+#   - version: while changesets are pending, opens or updates the pull request that raises versions.
+#   - plan, ci, release: when the version of Coreloom Auth has no release yet, publishes it.
+#   - npm: when the version of @coreloom-auth/adonis is not on npm yet, publishes it.
+# All in one workflow on purpose: a tag pushed with the token of a workflow starts no other one.
 on:
+  push:
+    branches: [main]
+  # To retry a release that failed.
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Version to publish, such as 1.0.0"
-        required: true
 
 permissions:
   contents: read
 
-# Two at once could publish the same version.
-concurrency: release
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
-  ci:
+  version:
     if: github.ref == 'refs/heads/main'
-    uses: ./.github/workflows/ci.yml
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.CHANGESETS_TOKEN || github.token }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.3.0
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: changesets/action@8e7ff653316c02f4d48119ea3c54515d9625d65a # v2.2.0
+        with:
+          version-script: pnpm changeset version
+          commit-message: "chore(release): version packages"
+          pr-title: "chore(release): version packages"
+          # The CI does not start on a pull request opened with the token of a workflow. It runs
+          # before the release anyway; with a CHANGESETS_TOKEN secret, it also runs there.
+          github-token: ${{ secrets.CHANGESETS_TOKEN || github.token }}
 
-  publish:
-    needs: ci
+  plan:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      ref: ${{ steps.plan.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # To find the commit that set the version: main may have moved since.
+          fetch-depth: 0
+      - id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh scripts/plan-release.sh >>"$GITHUB_OUTPUT"
+
+  ci:
+    needs: plan
+    if: needs.plan.outputs.version != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.plan.outputs.ref }}
+
+  release:
+    needs: [plan, ci]
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -28,17 +79,13 @@ jobs:
     env:
       IMAGE: ghcr.io/eldenn/coreloom-auth
       POSTGRES: postgres:17.12-alpine3.25
-      VERSION: ${{ inputs.version }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      REF: ${{ needs.plan.outputs.ref }}
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - name: Check the version
-        run: |
-          echo "$VERSION" | grep -Eqx '[0-9]+\.[0-9]+\.[0-9]+' || { echo "Expected 1.0.0"; exit 1; }
-          if gh release view "v$VERSION" >/dev/null 2>&1; then
-            echo "v$VERSION is already published: a version never changes."
-            exit 1
-          fi
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
       - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v3
       - uses: docker/login-action@v3
@@ -82,5 +129,35 @@ jobs:
           sh scripts/render-release.sh "$VERSION" \
             "$IMAGE-login:$VERSION@$LOGIN" "$IMAGE-logto:$VERSION@$LOGTO" \
             "$IMAGE-accounts:$VERSION@$ACCOUNTS" "$POSTGRES@$database" release
+          sh scripts/release-notes.sh "$VERSION" >notes.md
           gh release create "v$VERSION" release/coreloom.yaml release/compose.yaml \
-            --title "v$VERSION" --generate-notes --target "$GITHUB_SHA"
+            --title "v$VERSION" --notes-file notes.md --target "$REF"
+
+  # The version only changes with the "version packages" pull request, so this mostly does nothing.
+  npm:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # What npm trusts, instead of a token: see .changeset/README.md.
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.3.0
+          cache: pnpm
+      - id: package
+        run: sh scripts/plan-npm.sh >>"$GITHUB_OUTPUT"
+      - if: steps.package.outputs.publish == 'true'
+        run: pnpm install --frozen-lockfile
+      - if: steps.package.outputs.publish == 'true'
+        run: pnpm --filter @coreloom-auth/adonis check-types && pnpm --filter @coreloom-auth/adonis test
+      - name: Publish @coreloom-auth/adonis
+        if: steps.package.outputs.publish == 'true'
+        run: |
+          pnpm --filter @coreloom-auth/adonis build
+          pnpm --filter @coreloom-auth/adonis pack --pack-destination "$RUNNER_TEMP"
+          npm publish "$RUNNER_TEMP"/coreloom-auth-adonis-*.tgz --access public
