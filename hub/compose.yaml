@@ -1,0 +1,71 @@
+# What Coreloom Hub starts. scripts/render-release.sh fills in the images, each with its fingerprint.
+services:
+  postgres:
+    image: __POSTGRES_IMAGE__
+    environment:
+      POSTGRES_USER: logto
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: logto
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      # Over TCP: during the first start, the image runs a temporary server on the socket alone.
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, logto, -d, logto]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  logto:
+    image: __LOGTO_IMAGE__
+    init: true
+    depends_on: { postgres: { condition: service_healthy } }
+    environment:
+      DB_URL: postgres://logto:${DB_PASSWORD}@postgres:5432/logto
+      ENDPOINT: ${APP_URL}
+      TRUST_PROXY_HEADER: "1"
+      # Its console has no address: hub/coreloom.yaml only opens "web".
+      ADMIN_ENDPOINT: http://localhost:3002
+      # Itself, for the relay that tells the apps when someone signs out.
+      SSRF_ALLOWED_ADDRESSES: 127.0.0.1
+      CORELOOM_RELAY: "on"
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:3001/oidc/.well-known/openid-configuration"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 180s
+
+  # Configures Logto when it starts, then takes the commands of the Hub: see hub/README.md.
+  accounts:
+    image: __ACCOUNTS_IMAGE__
+    init: true
+    depends_on: { logto: { condition: service_healthy } }
+    environment:
+      APP_URL: ${APP_URL}
+      LOGTO_ENDPOINT: http://logto:3001
+      LOGTO_M2M_APP_SECRET: ${ACCOUNTS_SECRET}
+      DB_URL: postgres://logto:${DB_PASSWORD}@postgres:5432/logto
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_FROM: ${SMTP_FROM}
+    cap_drop: [ALL]
+    healthcheck:
+      test: [CMD, test, -f, /tmp/ready]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    image: __LOGIN_IMAGE__
+    depends_on: { logto: { condition: service_healthy } }
+    environment:
+      LOGTO_UPSTREAM: http://logto:3001
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, "http://127.0.0.1:8080/oidc/.well-known/openid-configuration"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  postgres:

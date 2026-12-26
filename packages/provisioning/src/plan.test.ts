@@ -2,14 +2,17 @@ import { describe, expect, it } from 'vitest'
 import { serviceCredentials } from './credentials.ts'
 import { readEnvironment } from './environment.ts'
 import type { ManagementApi } from './management-api.ts'
-import { buildPlan } from './plan.ts'
+import { buildPlan, desiredOf } from './plan.ts'
 import { fakeLogto } from './testing/fake-logto.ts'
 import { SETTINGS } from './testing/settings.ts'
 
 const env = readEnvironment(SETTINGS)
 
+const planFor = (api: ManagementApi, environment = env) =>
+  buildPlan(api, desiredOf(environment), environment.LOGTO_M2M_APP_ID)
+
 async function applyAll(api: ManagementApi, environment = env) {
-  const plan = await buildPlan(api, environment)
+  const plan = await planFor(api, environment)
   for (const change of plan.changes) await change.apply()
   return plan
 }
@@ -17,7 +20,7 @@ async function applyAll(api: ManagementApi, environment = env) {
 describe('buildPlan', () => {
   it('only reads until a change is applied', async () => {
     const { api, writes } = fakeLogto()
-    const { changes } = await buildPlan(api, env)
+    const { changes } = await planFor(api)
     expect(changes.length).toBeGreaterThan(0)
     expect(writes).toEqual([])
   })
@@ -33,10 +36,25 @@ describe('buildPlan', () => {
     ])
   })
 
+  it('closes sign-up when there is no mail server, and opens it again', async () => {
+    const { api, state, writes } = fakeLogto()
+    await applyAll(api)
+    writes.length = 0
+    const offline = { mail: undefined, services: [] }
+    for (const change of (await buildPlan(api, offline, 'provisioning')).changes) {
+      await change.apply()
+    }
+    expect(writes).toEqual(['PATCH /sign-in-exp', 'DELETE /connectors/connector'])
+    expect(state.experience).toMatchObject({ signInMode: 'SignIn', forgotPasswordMethods: [] })
+    expect((await buildPlan(api, offline, 'provisioning')).changes).toEqual([])
+    await applyAll(api)
+    expect(state.experience).toMatchObject({ signInMode: 'SignInAndRegister' })
+  })
+
   it('has nothing left to do the second time', async () => {
     const { api } = fakeLogto()
     await applyAll(api)
-    expect((await buildPlan(api, env)).changes).toEqual([])
+    expect((await planFor(api)).changes).toEqual([])
   })
 
   it('updates a service whose address changed, and keeps its application', async () => {
@@ -70,7 +88,7 @@ describe('buildPlan', () => {
         redirectUris: ['https://api.crew.test/auth/callback', 'https://evil.test'],
       },
     })
-    const { changes } = await buildPlan(api, env)
+    const { changes } = await planFor(api)
     expect(changes.map(({ summary }) => summary)).toEqual(['update Coreloom Crew'])
   })
 
@@ -81,7 +99,7 @@ describe('buildPlan', () => {
         { id: 'other', name: 'Other', type: 'SPA', customData: {} },
       ],
     })
-    const { warnings } = await buildPlan(api, env)
+    const { warnings } = await planFor(api)
     expect(warnings).toEqual(['application "Other" (other) is not declared in this repository'])
   })
 
@@ -93,7 +111,7 @@ describe('buildPlan', () => {
         { id: 'b', ...twin },
       ],
     })
-    await expect(buildPlan(api, env)).rejects.toThrow(/several applications for "crew" \(a, b\)/)
+    await expect(planFor(api)).rejects.toThrow(/several applications for "crew" \(a, b\)/)
   })
 })
 

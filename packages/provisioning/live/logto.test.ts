@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { SMTP_CONNECTOR_ID, smtpConfig } from '../src/emails.ts'
 import { readEnvironment } from '../src/environment.ts'
 import { connect, type ManagementApi } from '../src/management-api.ts'
-import { buildPlan, findApplication, listApplications } from '../src/plan.ts'
+import { buildPlan, desiredOf, findApplication, listApplications } from '../src/plan.ts'
 
 const env = readEnvironment(process.env)
 const mailpit = `http://localhost:${process.env.MAILPIT_PORT || '8026'}`
@@ -32,7 +32,7 @@ async function authorize(redirectUri: string): Promise<Response> {
 
 describe('Logto, once configured', () => {
   it('has nothing left to change', async () => {
-    const { changes } = await buildPlan(api, env)
+    const { changes } = await buildPlan(api, desiredOf(env), env.LOGTO_M2M_APP_ID)
     expect(changes.map(({ summary }) => summary)).toEqual([])
   })
 

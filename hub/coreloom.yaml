@@ -1,0 +1,37 @@
+# What Coreloom Hub reads to install Coreloom Auth. scripts/render-release.sh fills in the version.
+schema: 1
+id: coreloom-auth
+name: Coreloom Auth
+description:
+  en: One account for every Coreloom app.
+  fr: Un seul compte pour toutes les applications Coreloom.
+version: __VERSION__
+resources: { memory: 512MB, disk: 2GB }
+web: { service: web, port: 8080 }
+health: /oidc/.well-known/openid-configuration
+settings:
+  - { key: APP_URL, type: derived, from: app.url }
+  - { key: DB_PASSWORD, type: generated }
+  - { key: ACCOUNTS_SECRET, type: generated }
+  # Without a mail server, people cannot sign up nor reset their password by themselves.
+  - key: SMTP_HOST
+    type: text
+    label: { en: Mail server, fr: Serveur mail }
+    required: false
+  - key: SMTP_PORT
+    type: text
+    label: { en: Port of the mail server (587), fr: Port du serveur mail (587) }
+    required: false
+  - key: SMTP_USER
+    type: text
+    label: { en: User of the mail server, fr: Utilisateur du serveur mail }
+    required: false
+  - key: SMTP_PASSWORD
+    type: secret
+    label: { en: Password of the mail server, fr: Mot de passe du serveur mail }
+    required: false
+  - key: SMTP_FROM
+    type: text
+    label: { en: Address emails come from, fr: Adresse d’envoi des e-mails }
+    required: false
+backup: { databases: [postgres] }

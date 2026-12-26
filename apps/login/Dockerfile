@@ -1,5 +1,5 @@
 # Built from the root of the repository: docker build -f apps/login/Dockerfile .
-FROM node:26.3.0-alpine AS build
+FROM --platform=$BUILDPLATFORM node:26.3.0-alpine AS build
 RUN npm install -g pnpm@11.5.2
 WORKDIR /app
 COPY . .
