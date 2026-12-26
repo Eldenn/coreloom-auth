@@ -123,6 +123,7 @@ test('says that an account exists only to the owner of the address', async ({
   await page.context().clearCookies()
   await comeFromCrew()
   await page.getByRole('link', { name: 'Create one' }).click()
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send the code' }).click()
   await expect(page.getByRole('heading', { name: 'Check your inbox' })).toBeVisible()
@@ -148,6 +149,7 @@ test('resets a forgotten password and signs in', async ({ page, comeFromCrew }) 
   await expect(page.getByText('Wrong email or password.')).toBeVisible()
 
   await page.getByRole('link', { name: 'Forgot password?' }).click()
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send the code' }).click()
   await page.getByLabel('Verification code').pressSequentially((await readCode(email, 2)).code)
@@ -195,6 +197,20 @@ test('explains what to do without a sign-in in progress', async ({ page }) => {
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('heading', { name: 'This sign-in has expired' })).toBeVisible()
   await expectAccessible(page)
+})
+
+test('asks what is allowed once, not on each screen', async ({ page }) => {
+  let asked = 0
+  page.on('request', (request) => {
+    if (request.url().endsWith('/api/.well-known/sign-in-exp')) asked += 1
+  })
+  await page.goto('/sign-in')
+  await page.getByRole('link', { name: 'Create one' }).click()
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  await page.goBack()
+  await page.getByRole('link', { name: 'Forgot password?' }).click()
+  await expect(page.getByRole('heading', { name: 'Reset your password' })).toBeVisible()
+  expect(asked).toBe(1)
 })
 
 test('offers no email where none can be sent', async ({ page }) => {

@@ -5,7 +5,7 @@ import { readLoginHint } from '@/lib/search'
 import { useAttempt } from '@/lib/use-attempt'
 import { signIn } from '@/logto/experience'
 import { leaveTo } from '@/logto/leave'
-import { readOptions } from '@/logto/options'
+import { useOptions } from '@/logto/use-options'
 
 type Notice = 'account-exists' | 'password-changed'
 type SignInSearch = { login_hint?: string | undefined; notice?: Notice | undefined }
@@ -18,12 +18,11 @@ export const Route = createFileRoute('/sign-in')({
         ? search.notice
         : undefined,
   }),
-  loader: readOptions,
   component: SignIn,
 })
 
 function SignIn() {
-  const { emails } = Route.useLoaderData()
+  const { emails } = useOptions()
   const { login_hint, notice } = Route.useSearch()
   const { messages } = useAppI18n()
   const { attempt, error } = useAttempt()
