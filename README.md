@@ -30,6 +30,13 @@ The first visit to the console asks you to create its administrator; it is for l
 settings live in this repository. `pnpm logto:down` stops everything and keeps the data;
 `docker compose down -v` also deletes it.
 
+## Install it
+
+[Coreloom Hub](https://github.com/Eldenn/coreloom-hub) will install it with the first app that needs
+it: [`hub/`](hub/README.md) holds what it reads. To publish a version, push a tag such as `v1.0.0`:
+the workflow publishes the images on GitHub's registry, and a release with `coreloom.yaml` and
+`compose.yaml` tied to those exact images. They go into the Hub's catalog.
+
 ## The sign-in page
 
 `apps/login` replaces Logto's own pages: sign-in, account creation, forgotten password, in English
@@ -91,17 +98,16 @@ with the role "Logto Management API access" in the console, then set every varia
 | `pnpm lint` | Biome, on the whole repository |
 | `pnpm check-types` | TypeScript, in every package |
 | `pnpm test` | Unit tests |
+| `pnpm test:hub` | Starts the files of a release, and uses them as the Hub does |
 | `pnpm test:e2e` | The pages in a browser, against the running stack |
 | `pnpm build` | Builds every package that has a build |
 
 ## Upgrade Logto
 
-Logto refuses to start on a database that misses a migration.
-
 1. Read the [release notes](https://github.com/logto-io/logto/releases) of every version in between.
-2. Back up the database.
-3. Change the version in `docker-compose.yml`.
-4. Run `pnpm logto:upgrade`, then `pnpm logto:up` and `pnpm logto:check`.
+2. Back up the database: the container migrates it when it starts, and nothing brings it back.
+3. Change the version in `apps/logto/Dockerfile`.
+4. Run `pnpm logto:up`, then `pnpm logto:check` and `pnpm logto:plan`.
 
 ## License
 

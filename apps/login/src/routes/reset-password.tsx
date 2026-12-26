@@ -2,18 +2,25 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useState } from 'react'
 import { EmailCodeSteps } from '@/components/email-code-steps'
 import { NewPasswordForm } from '@/components/new-password-form'
+import { NoEmailCard } from '@/components/no-email-card'
 import { useAppI18n } from '@/lib/app-i18n'
 import { readLoginHint } from '@/lib/search'
 import { useAttempt } from '@/lib/use-attempt'
 import { confirmCode, finishReset, signIn } from '@/logto/experience'
 import { leaveTo } from '@/logto/leave'
+import { readOptions } from '@/logto/options'
 
 export const Route = createFileRoute('/reset-password')({
   validateSearch: (search: Record<string, unknown>): { login_hint?: string | undefined } => ({
     login_hint: readLoginHint(search),
   }),
-  component: ResetPassword,
+  loader: readOptions,
+  component: ResetPasswordPage,
 })
+
+function ResetPasswordPage() {
+  return Route.useLoaderData().emails ? <ResetPassword /> : <NoEmailCard />
+}
 
 function ResetPassword() {
   const { login_hint } = Route.useSearch()

@@ -15,8 +15,10 @@ already provides the ones the two apps need.
 | `docker-compose.yml` | Logto, its PostgreSQL and Mailpit, for development | here |
 | `packages/auth-policy` | Password rules, shared by the pages and Logto's settings | here |
 | `packages/config` | Shared TypeScript settings | here |
-| `packages/provisioning` | Logto's settings and the list of services, as code | here |
+| `packages/provisioning` | Logto's settings and the list of services, as code; the commands of the Hub | here |
 | `apps/login` | Sign-in page, on the same origin as Logto | here |
+| `apps/logto` | Logto's image, with the relay that tells apps when someone signs out | here |
+| `hub/` | What Coreloom Hub reads to install all this | here |
 | `packages/adonis` | `@coreloom-auth/adonis`, what a service installs | here |
 | `apps/account` | Account center | next |
 
@@ -43,7 +45,9 @@ already provides the ones the two apps need.
 - `/consent` belongs to Logto, which accepts for our own services on the server. Never accept from the page.
 - Consent is automatic for declared Coreloom services only; refuse any other application.
 - Allow Logto to call exact private addresses only, with `SSRF_ALLOWED_ADDRESSES`: never turn its
-  protection off.
+  protection off. Installed by the Hub, it only calls `127.0.0.1`: `apps/logto/relay.mjs` must never
+  lead anywhere but to an app next to it.
+- Logto does not check the passwords given through its API: go through `savePerson`.
 - Never turn on Logto's `DEV_FEATURES_ENABLED`.
 - Never expose Logto's admin console publicly.
 
@@ -58,6 +62,8 @@ already provides the ones the two apps need.
 ```bash
 pnpm lint && pnpm check-types && pnpm test && pnpm build
 ```
+
+When `hub/`, a `Dockerfile` or `packages/provisioning` changes, also run `pnpm test:hub`.
 
 When `docker-compose.yml`, `apps/login`, `packages/adonis` or `packages/provisioning` changes, also run the stack:
 

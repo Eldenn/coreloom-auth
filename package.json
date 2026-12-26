@@ -19,7 +19,7 @@
     "logto:credentials": "pnpm --filter @coreloom-auth/provisioning --silent cli credentials",
     "logto:test": "pnpm --filter @coreloom-auth/provisioning test:live",
     "test:e2e": "pnpm --filter @coreloom-auth/login test:e2e",
-    "logto:upgrade": "sh scripts/upgrade-logto.sh",
+    "test:hub": "sh scripts/test-hub.sh",
     "logto:down": "docker compose down"
   },
   "devDependencies": {

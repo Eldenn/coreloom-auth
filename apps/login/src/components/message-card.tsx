@@ -1,6 +1,15 @@
+import type { ReactNode } from 'react'
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
-export function MessageCard({ title, description }: { title: string; description: string }) {
+export function MessageCard({
+  title,
+  description,
+  children,
+}: {
+  title: string
+  description: string
+  children?: ReactNode
+}) {
   return (
     <Card className="px-6 py-6">
       <CardHeader className="text-center">
@@ -9,6 +18,7 @@ export function MessageCard({ title, description }: { title: string; description
         </CardTitle>
         <CardDescription className="text-[14px]">{description}</CardDescription>
       </CardHeader>
+      {children}
     </Card>
   )
 }

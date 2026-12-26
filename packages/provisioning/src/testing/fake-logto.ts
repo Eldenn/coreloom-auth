@@ -8,7 +8,8 @@ export function fakeLogto(initial: { applications?: Stored[] } = {}) {
   const templates: Stored[] = []
   const experience: Stored = { signUp: { identifiers: ['username'] } }
   const applications: Stored[] = [...(initial.applications ?? [])]
-  const state = { connectors, templates, experience, applications }
+  const users: Stored[] = []
+  const state = { connectors, templates, experience, applications, users }
   const writes: string[] = []
 
   const read = (path: string): unknown => {
@@ -16,6 +17,10 @@ export function fakeLogto(initial: { applications?: Stored[] } = {}) {
     if (path === '/email-templates') return state.templates
     if (path === '/sign-in-exp') return state.experience
     if (path === '/applications') return state.applications
+    if (path.startsWith('/users?')) {
+      const email = new URLSearchParams(path.slice('/users?'.length)).get('search.primaryEmail')
+      return state.users.filter(({ primaryEmail }) => primaryEmail === email)
+    }
     if (/^\/applications\/[^/]+\/secrets$/.test(path)) {
       return [
         { value: 'expired', expiresAt: 1 },
@@ -37,6 +42,15 @@ export function fakeLogto(initial: { applications?: Stored[] } = {}) {
     } else if (request.startsWith('PATCH /applications/')) {
       const id = request.slice('PATCH /applications/'.length)
       Object.assign(state.applications.find((application) => application.id === id) ?? {}, body)
+    } else if (request === 'DELETE /connectors/connector') {
+      state.connectors.length = 0
+    } else if (request.startsWith('DELETE /applications/')) {
+      const id = request.slice('DELETE /applications/'.length)
+      state.applications = state.applications.filter((application) => application.id !== id)
+    } else if (request === 'POST /users') {
+      state.users.push({ id: `user-${state.users.length}`, ...body })
+    } else if (/^PATCH \/users\/[^/]+\/password$/.test(request)) {
+      Object.assign(state.users.find(({ id }) => request.includes(`/${id}/`)) ?? {}, body)
     } else {
       throw new Error(`Unexpected ${request}`)
     }

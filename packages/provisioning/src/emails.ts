@@ -1,4 +1,4 @@
-import type { Environment } from './environment.ts'
+import type { MailServer } from './environment.ts'
 
 /** Id of Logto's own SMTP connector. */
 export const SMTP_CONNECTOR_ID = 'simple-mail-transfer-protocol'
@@ -95,7 +95,7 @@ export function emailTemplates() {
   )
 }
 
-export function smtpConfig(env: Environment) {
+export function smtpConfig(env: MailServer) {
   return {
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,

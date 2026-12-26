@@ -12,17 +12,21 @@
   },
   "scripts": {
     "cli": "node --env-file-if-exists=../../.env src/cli.ts",
+    "build": "esbuild src/hub-main.ts --bundle --platform=node --target=node26 --external:pg-native --outfile=build/hub.cjs",
     "check-types": "tsc --noEmit",
     "test": "vitest run --dir src",
     "test:live": "node --env-file-if-exists=../../.env node_modules/vitest/vitest.mjs run --dir live"
   },
   "dependencies": {
     "@coreloom-auth/auth-policy": "workspace:*",
+    "pg": "8.23.1",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@coreloom-auth/config": "workspace:*",
     "@types/node": "26.6.11",
+    "@types/pg": "8.23.1",
+    "esbuild": "0.28.2",
     "typescript": "6.0.3",
     "vitest": "4.1.9"
   }

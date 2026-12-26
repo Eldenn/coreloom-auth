@@ -2,7 +2,7 @@ import { parseArgs } from 'node:util'
 import { serviceCredentials } from './credentials.ts'
 import { type Environment, readEnvironment } from './environment.ts'
 import { connect, type ManagementApi } from './management-api.ts'
-import { buildPlan } from './plan.ts'
+import { buildPlan, desiredOf } from './plan.ts'
 
 const USAGE = `Usage:
   plan [--exit-code]     show what would change in Logto; with --exit-code, exit with 2 if anything would
@@ -12,7 +12,7 @@ const USAGE = `Usage:
 const PENDING_CHANGES_EXIT_CODE = 2
 
 async function runPlan(api: ManagementApi, env: Environment, apply: boolean): Promise<number> {
-  const { changes, warnings } = await buildPlan(api, env)
+  const { changes, warnings } = await buildPlan(api, desiredOf(env), env.LOGTO_M2M_APP_ID)
   for (const warning of warnings) console.warn(`Warning: ${warning}`)
   if (changes.length === 0) console.log(`${env.LOGTO_ENDPOINT} is up to date.`)
   for (const change of changes) {

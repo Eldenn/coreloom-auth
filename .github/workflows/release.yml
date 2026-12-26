@@ -1,0 +1,73 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: ci
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      packages: write
+    env:
+      IMAGE: ghcr.io/eldenn/coreloom-auth
+      POSTGRES: postgres:17.12-alpine3.25
+      VERSION: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "VERSION=${VERSION#v}" >>"$GITHUB_ENV"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Publish the sign-in pages
+        id: login
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/login/Dockerfile
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ env.IMAGE }}-login:${{ env.VERSION }}
+      - name: Publish Logto
+        id: logto
+        uses: docker/build-push-action@v6
+        with:
+          context: apps/logto
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ env.IMAGE }}-logto:${{ env.VERSION }}
+      - name: Publish the commands of the Hub
+        id: accounts
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: packages/provisioning/Dockerfile
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: ${{ env.IMAGE }}-accounts:${{ env.VERSION }}
+      - name: Publish the files for the Hub, tied to those exact images
+        env:
+          LOGIN: ${{ steps.login.outputs.digest }}
+          LOGTO: ${{ steps.logto.outputs.digest }}
+          ACCOUNTS: ${{ steps.accounts.outputs.digest }}
+        run: |
+          database=$(docker buildx imagetools inspect "$POSTGRES" --format '{{json .Manifest}}' | jq -r .digest)
+          sh scripts/render-release.sh "$VERSION" \
+            "$IMAGE-login:$VERSION@$LOGIN" "$IMAGE-logto:$VERSION@$LOGTO" \
+            "$IMAGE-accounts:$VERSION@$ACCOUNTS" "$POSTGRES@$database" release
+          gh release create "v$VERSION" release/coreloom.yaml release/compose.yaml \
+            --title "v$VERSION" --generate-notes --verify-tag

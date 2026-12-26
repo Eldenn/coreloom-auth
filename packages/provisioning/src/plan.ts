@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { emailTemplates, SMTP_CONNECTOR_ID, smtpConfig } from './emails.ts'
-import type { Environment } from './environment.ts'
+import type { Environment, MailServer } from './environment.ts'
 import type { ManagementApi } from './management-api.ts'
 import { matches } from './matches.ts'
-import { applicationOf, declaredServices, type Service } from './services.ts'
+import { applicationOf, declaredServices, type Application as Service } from './services.ts'
 import { signInExperience } from './sign-in-experience.ts'
 
 export type Change = {
@@ -12,8 +12,19 @@ export type Change = {
   apply: () => Promise<void>
 }
 
+/** What Logto must hold. */
+export type Desired = {
+  /** Without one, nobody can sign up, nor reset a password. */
+  mail: MailServer | undefined
+  services: readonly Service[]
+}
+
+export function desiredOf(env: Environment): Desired {
+  return { mail: env, services: declaredServices(env) }
+}
+
 export type Plan = {
-  /** In the order to apply them: Logto refuses sign-up by email before an email connector exists. */
+  /** In the order to apply them: Logto refuses sign-up by email without an email connector. */
   changes: readonly Change[]
   /** What Logto holds and this repository does not declare. Reported, never deleted. */
   warnings: readonly string[]
@@ -54,10 +65,22 @@ export function findApplication(
   return found[0]
 }
 
-async function planEmailConnector(api: ManagementApi, env: Environment): Promise<Change[]> {
-  const config = smtpConfig(env)
+async function planEmailConnector(
+  api: ManagementApi,
+  mail: MailServer | undefined,
+): Promise<Change[]> {
   const connectors = await api.get('/connectors', connectorsOutput)
   const current = connectors.find(({ connectorId }) => connectorId === SMTP_CONNECTOR_ID)
+  if (!mail) {
+    if (!current) return []
+    return [
+      {
+        summary: 'delete the SMTP email connector',
+        apply: () => api.send('DELETE', `/connectors/${current.id}`, undefined),
+      },
+    ]
+  }
+  const config = smtpConfig(mail)
   if (!current) {
     return [
       {
@@ -90,10 +113,12 @@ async function planEmailTemplates(api: ManagementApi): Promise<Change[]> {
   ]
 }
 
-async function planSignInExperience(api: ManagementApi): Promise<Change[]> {
+async function planSignInExperience(api: ManagementApi, emails: boolean): Promise<Change[]> {
   const current = await api.get('/sign-in-exp', z.record(z.string(), z.unknown()))
   const outdated = Object.fromEntries(
-    Object.entries(signInExperience()).filter(([key, value]) => !matches(current[key], value)),
+    Object.entries(signInExperience({ emails })).filter(
+      ([key, value]) => !matches(current[key], value),
+    ),
   )
   const fields = Object.keys(outdated)
   if (fields.length === 0) return []
@@ -105,7 +130,7 @@ async function planSignInExperience(api: ManagementApi): Promise<Change[]> {
   ]
 }
 
-function planService(
+export function planService(
   api: ManagementApi,
   applications: readonly Application[],
   service: Service,
@@ -135,34 +160,35 @@ function planService(
 }
 
 function undeclared(
+  ownId: string,
   applications: readonly Application[],
   services: readonly Service[],
-  env: Environment,
 ) {
   const keys = new Set<unknown>(services.map(({ key }) => key))
   return applications
-    .filter(
-      ({ id, customData }) => id !== env.LOGTO_M2M_APP_ID && !keys.has(customData.coreloomService),
-    )
+    .filter(({ id, customData }) => id !== ownId && !keys.has(customData.coreloomService))
     .map(({ id, name }) => `application "${name}" (${id}) is not declared in this repository`)
 }
 
 /** Compares Logto with what this repository declares. It only reads: see `Change.apply`. */
-export async function buildPlan(api: ManagementApi, env: Environment): Promise<Plan> {
-  const services = declaredServices(env)
+export async function buildPlan(
+  api: ManagementApi,
+  { mail, services }: Desired,
+  /** The application of whoever asks, which is never declared. */
+  ownId: string,
+): Promise<Plan> {
   const [connector, templates, experience, applications] = await Promise.all([
-    planEmailConnector(api, env),
+    planEmailConnector(api, mail),
     planEmailTemplates(api),
-    planSignInExperience(api),
+    planSignInExperience(api, mail !== undefined),
     listApplications(api),
   ])
   return {
     changes: [
-      ...connector,
-      ...templates,
-      ...experience,
+      // Logto refuses to do without a connector it still needs.
+      ...(mail ? [...connector, ...templates, ...experience] : [...experience, ...connector]),
       ...services.flatMap((service) => planService(api, applications, service)),
     ],
-    warnings: undeclared(applications, services, env),
+    warnings: undeclared(ownId, applications, services),
   }
 }

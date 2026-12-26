@@ -1,7 +1,17 @@
 import type { Environment } from './environment.ts'
 
-export type Service = {
+/** What Logto must hold for a service, wherever it is declared. */
+export type Application = {
   /** Identifies the service in Logto. Never change it: the service would get new credentials. */
+  key: string
+  name: string
+  description: string
+  redirectUris: string[]
+  postLogoutRedirectUris: string[]
+  backchannelLogoutUri: string
+}
+
+type Service = {
   key: string
   name: string
   description: string
@@ -14,8 +24,8 @@ export type Service = {
 }
 
 /** Every service that may use Coreloom Auth. A new one is added here, never in Logto's console. */
-export function declaredServices(env: Environment): readonly Service[] {
-  return [
+export function declaredServices(env: Environment): readonly Application[] {
+  const services: Service[] = [
     {
       key: 'crew',
       name: 'Coreloom Crew',
@@ -25,19 +35,26 @@ export function declaredServices(env: Environment): readonly Service[] {
       webUrl: env.CREW_WEB_URL,
     },
   ]
+  // The paths are those of `@coreloom-auth/adonis`.
+  return services.map(({ key, name, description, apiUrl, internalApiUrl, webUrl }) => ({
+    ...{ key, name, description },
+    redirectUris: [`${apiUrl}/auth/callback`],
+    postLogoutRedirectUris: [webUrl],
+    backchannelLogoutUri: `${internalApiUrl}/auth/backchannel-logout`,
+  }))
 }
 
-/** The application Logto must hold for a service. The paths are those of `@coreloom-auth/adonis`. */
-export function applicationOf(service: Service) {
+/** The same, in Logto's own terms. */
+export function applicationOf(application: Application) {
+  const { key, name, description, redirectUris, postLogoutRedirectUris } = application
   return {
-    name: service.name,
-    description: service.description,
+    ...{ name, description },
     oidcClientMetadata: {
-      redirectUris: [`${service.apiUrl}/auth/callback`],
-      postLogoutRedirectUris: [service.webUrl],
-      backchannelLogoutUri: `${service.internalApiUrl}/auth/backchannel-logout`,
+      redirectUris,
+      postLogoutRedirectUris,
+      backchannelLogoutUri: application.backchannelLogoutUri,
       backchannelLogoutSessionRequired: true,
     },
-    customData: { coreloomService: service.key },
+    customData: { coreloomService: key },
   }
 }

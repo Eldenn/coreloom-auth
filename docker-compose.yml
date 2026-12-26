@@ -20,14 +20,11 @@ services:
       retries: 12
 
   logto:
-    # Changing this version: see "Upgrade Logto" in README.md.
-    image: ghcr.io/logto-io/logto:1.47.0
+    build: apps/logto
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
-    # The seed fills an empty database and leaves a seeded one alone.
-    entrypoint: ["sh", "-c", "npm run cli db seed -- --swe && npm start"]
     # Only the console: everything else goes through the sign-in page, on Logto's address.
     ports:
       - "127.0.0.1:3002:3002"

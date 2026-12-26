@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -25,6 +26,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: shellcheck scripts/*.sh apps/logto/start.sh packages/provisioning/docker/*
       - run: pnpm check-types
       - run: pnpm test
       - run: pnpm build
@@ -59,8 +61,6 @@ jobs:
         run: |
           pnpm --filter @coreloom-auth/login exec playwright install --with-deps chromium
           pnpm test:e2e
-      - name: Run the upgrade on an up-to-date database
-        run: sh scripts/upgrade-logto.sh
       - name: Start it again on the same database
         run: |
           docker compose down
@@ -73,3 +73,31 @@ jobs:
       - name: Show the logs
         if: failure()
         run: docker compose logs --no-color
+
+  # The files of a release, first read by the Hub, then started and used as it does.
+  hub:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Eldenn/coreloom-hub
+          ref: 4e98891068e75be4f8f7eadb1f562a2f3ba3b85d
+          path: coreloom-hub
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: coreloom-hub/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.3.0
+      - name: Check that the Hub accepts them
+        run: |
+          image="image@sha256:$(printf '%064d' 0)"
+          sh scripts/render-release.sh 0.0.0-test "$image" "$image" "$image" "$image" /tmp/release
+          cd coreloom-hub
+          pnpm install --frozen-lockfile --filter @coreloom-hub/manifest
+          pnpm --filter @coreloom-hub/manifest build
+          node packages/manifest/build/cli.js /tmp/release
+      - run: rm -rf coreloom-hub
+      - run: sh scripts/test-hub.sh

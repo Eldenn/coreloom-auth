@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Environment } from './environment.ts'
+import type { LogtoAccess } from './environment.ts'
 
 export type ManagementApi = {
   get: <Output>(path: string, output: z.ZodType<Output>) => Promise<Output>
@@ -15,7 +15,7 @@ async function answerOf(response: Response, request: string): Promise<Response> 
   throw new Error(`${request} answered ${response.status}: ${await response.text()}`)
 }
 
-async function fetchToken(env: Environment): Promise<string> {
+async function fetchToken(env: LogtoAccess): Promise<string> {
   const url = `${env.LOGTO_ENDPOINT}/oidc/token`
   const credentials = `${env.LOGTO_M2M_APP_ID}:${env.LOGTO_M2M_APP_SECRET}`
   const response = await fetch(url, {
@@ -32,7 +32,7 @@ async function fetchToken(env: Environment): Promise<string> {
   return z.object({ access_token: z.string() }).parse(await answer.json()).access_token
 }
 
-export async function connect(env: Environment): Promise<ManagementApi> {
+export async function connect(env: LogtoAccess): Promise<ManagementApi> {
   const token = await fetchToken(env)
 
   const call = async (method: string, path: string, body?: unknown): Promise<Response> => {

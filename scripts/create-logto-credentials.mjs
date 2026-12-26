@@ -1,11 +1,11 @@
 // Gives this repository access to the Management API of the local Logto, and writes it to `.env`.
-// It writes to Logto's database because the API that creates an access needs one itself: the only
-// other way is by hand, in the console. Local stack only; safe to run again, also on a new database.
+// Local stack only; safe to run again, also on a new database.
 import { execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { copyFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
+import { ACCESS_SQL } from '../packages/provisioning/src/access-sql.ts'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const envFile = `${root}.env`
@@ -26,24 +26,6 @@ const secret =
     ? current.LOGTO_M2M_APP_SECRET
     : randomBytes(24).toString('hex')
 
-const sql = `
-insert into applications (tenant_id, id, name, secret, description, type, oidc_client_metadata)
-values ('default', :'app', 'Coreloom provisioning', :'internal',
-  'Applies the settings of the coreloom-auth repository.', 'MachineToMachine',
-  '{"redirectUris":[],"postLogoutRedirectUris":[]}')
-on conflict (id) do nothing;
-
-insert into application_secrets (tenant_id, application_id, name, value)
-values ('default', :'app', 'Default secret', :'secret')
-on conflict (tenant_id, application_id, name) do update set value = excluded.value;
-
-insert into applications_roles (tenant_id, id, application_id, role_id)
-values ('default', :'app', :'app', (
-  select id from roles where tenant_id = 'default' and name = 'Logto Management API access'
-))
-on conflict do nothing;
-`
-
 const variables = {
   app: APP_ID,
   secret,
@@ -57,7 +39,7 @@ try {
       ...['-U', 'logto', '-d', 'logto', '-v', 'ON_ERROR_STOP=1'],
       ...Object.entries(variables).flatMap(([name, value]) => ['-v', `${name}=${value}`]),
     ],
-    { cwd: root, input: sql, stdio: ['pipe', 'inherit', 'inherit'] },
+    { cwd: root, input: ACCESS_SQL, stdio: ['pipe', 'inherit', 'inherit'] },
   )
 } catch {
   // The error of `execFileSync` quotes the whole command, secret included.

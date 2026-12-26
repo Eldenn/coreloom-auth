@@ -31,6 +31,12 @@ const en = {
     title: 'Page not found',
     description: 'Go back to the Coreloom service you came from.',
   },
+  noEmail: {
+    title: 'No email can be sent',
+    description:
+      'This Coreloom has no mail server. Ask the person who installed it for an account, or a new password.',
+    back: 'Back to sign in',
+  },
   errors: {
     credentials: 'Wrong email or password.',
     code: 'This code is wrong or has expired. Check it, or ask for a new one.',
@@ -82,6 +88,12 @@ const fr: Messages = {
   notFound: {
     title: 'Page introuvable',
     description: 'Revenez au service Coreloom d’où vous venez.',
+  },
+  noEmail: {
+    title: 'Aucun e-mail ne peut être envoyé',
+    description:
+      'Ce Coreloom n’a pas de serveur mail. Demandez un compte, ou un nouveau mot de passe, à la personne qui l’a installé.',
+    back: 'Revenir à la connexion',
   },
   errors: {
     credentials: 'E-mail ou mot de passe incorrect.',

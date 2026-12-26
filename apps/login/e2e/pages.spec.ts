@@ -197,6 +197,20 @@ test('explains what to do without a sign-in in progress', async ({ page }) => {
   await expectAccessible(page)
 })
 
+test('offers no email where none can be sent', async ({ page }) => {
+  await page.route('**/api/.well-known/sign-in-exp', (route) =>
+    route.fulfill({ json: { signInMode: 'SignIn' } }),
+  )
+  await page.goto('/sign-in')
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Create one' })).toHaveCount(0)
+  await page.getByRole('link', { name: 'Forgot password?' }).click()
+  await expect(page.getByRole('heading', { name: 'No email can be sent' })).toBeVisible()
+  await expectAccessible(page)
+  await page.getByRole('link', { name: 'Back to sign in' }).click()
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+})
+
 test('never consents for an application that is not ours', async ({ page, comeFromCrew }) => {
   const api = await connect(env)
   const name = `Stranger ${newEmail()}`
