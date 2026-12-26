@@ -8,18 +8,17 @@ import { readLoginHint } from '@/lib/search'
 import { useAttempt } from '@/lib/use-attempt'
 import { confirmCode, finishReset, signIn } from '@/logto/experience'
 import { leaveTo } from '@/logto/leave'
-import { readOptions } from '@/logto/options'
+import { useOptions } from '@/logto/use-options'
 
 export const Route = createFileRoute('/reset-password')({
   validateSearch: (search: Record<string, unknown>): { login_hint?: string | undefined } => ({
     login_hint: readLoginHint(search),
   }),
-  loader: readOptions,
   component: ResetPasswordPage,
 })
 
 function ResetPasswordPage() {
-  return Route.useLoaderData().emails ? <ResetPassword /> : <NoEmailCard />
+  return useOptions().emails ? <ResetPassword /> : <NoEmailCard />
 }
 
 function ResetPassword() {

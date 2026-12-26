@@ -33,9 +33,11 @@ settings live in this repository. `pnpm logto:down` stops everything and keeps t
 ## Install it
 
 [Coreloom Hub](https://github.com/Eldenn/coreloom-hub) will install it with the first app that needs
-it: [`hub/`](hub/README.md) holds what it reads. To publish a version, push a tag such as `v1.0.0`:
-the workflow publishes the images on GitHub's registry, and a release with `coreloom.yaml` and
-`compose.yaml` tied to those exact images. They go into the Hub's catalog.
+it: [`hub/`](hub/README.md) holds what it reads.
+
+To publish a version, open the "Release" workflow in the Actions of GitHub, choose "Run workflow" on
+`main`, and give its number. It publishes the images on GitHub's registry, and a release with
+`coreloom.yaml` and `compose.yaml` tied to those exact images, which go into the Hub's catalog.
 
 ## The sign-in page
 

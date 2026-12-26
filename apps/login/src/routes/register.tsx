@@ -8,18 +8,17 @@ import { readLoginHint } from '@/lib/search'
 import { useAttempt } from '@/lib/use-attempt'
 import { confirmCode, finishRegistration, LogtoError } from '@/logto/experience'
 import { leaveTo } from '@/logto/leave'
-import { readOptions } from '@/logto/options'
+import { useOptions } from '@/logto/use-options'
 
 export const Route = createFileRoute('/register')({
   validateSearch: (search: Record<string, unknown>): { login_hint?: string | undefined } => ({
     login_hint: readLoginHint(search),
   }),
-  loader: readOptions,
   component: RegisterPage,
 })
 
 function RegisterPage() {
-  return Route.useLoaderData().emails ? <Register /> : <NoEmailCard />
+  return useOptions().emails ? <Register /> : <NoEmailCard />
 }
 
 function Register() {

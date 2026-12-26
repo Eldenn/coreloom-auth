@@ -60,6 +60,7 @@ export async function expectBackAtCrew(page: Page, email: string): Promise<void>
 
 export async function register(page: Page, email: string): Promise<void> {
   await page.getByRole('link', { name: 'Create one' }).click()
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send the code' }).click()
   await page.getByLabel('Verification code').pressSequentially((await readCode(email)).code)
