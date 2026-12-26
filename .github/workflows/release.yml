@@ -147,8 +147,8 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
+          # No cache: most of the time nothing is installed, and saving an empty one fails.
           node-version: 26.3.0
-          cache: pnpm
       - id: package
         run: sh scripts/plan-npm.sh >>"$GITHUB_OUTPUT"
       - if: steps.package.outputs.publish == 'true'
