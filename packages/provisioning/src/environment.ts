@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-const webUrl = z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, ''))
+export const webUrl = z.url({ protocol: /^https?$/ }).transform((url) => url.replace(/\/+$/, ''))
 
 // No default here: one meant for development would silently reach production. The development
 // values are in `.env.example`.
@@ -52,11 +52,27 @@ const installationSchema = z.object({
 })
 export type Installation = z.infer<typeof installationSchema> & { mail: MailServer | undefined }
 
+const appsServerSchema = z.object({
+  DB_URL: z.string(),
+  /** Logto, as this server reaches it. */
+  LOGTO_ENDPOINT: webUrl,
+  /** Logto, as browsers reach it: the one its tokens name. */
+  LOGTO_PUBLIC_URL: webUrl,
+  /** How Logto reaches this machine, to tell the apps that run on it when someone signs out. */
+  HOST_FROM_LOGTO: z.string(),
+  PORT: z.coerce.number().int().min(1).max(65_535),
+})
+export type AppsServerSettings = z.infer<typeof appsServerSchema>
+
 type Source = Record<string, string | undefined>
 
 /** Reads the settings, or throws an error that names every missing or invalid variable. */
 export function readEnvironment(source: Source): Environment {
   return read(environmentSchema, source, 'see .env.example')
+}
+
+export function readAppsServerSettings(source: Source): AppsServerSettings {
+  return read(appsServerSchema, source, 'see the service "apps" of docker-compose.yml')
 }
 
 /** The settings of hub/coreloom.yaml. Without a mail server, only the Hub creates accounts. */

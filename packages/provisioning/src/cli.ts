@@ -1,4 +1,5 @@
 import { parseArgs } from 'node:util'
+import { grantAppsRole } from './apps-access.ts'
 import { serviceCredentials } from './credentials.ts'
 import { type Environment, readEnvironment } from './environment.ts'
 import { connect, type ManagementApi } from './management-api.ts'
@@ -7,7 +8,8 @@ import { buildPlan, desiredOf } from './plan.ts'
 const USAGE = `Usage:
   plan [--exit-code]     show what would change in Logto; with --exit-code, exit with 2 if anything would
   apply                  make those changes
-  credentials <service>  print the settings a service needs, its secret included`
+  credentials <service>  print the settings a service needs, its secret included
+  admin <email>          let someone manage apps with the coreloom-auth command`
 
 const PENDING_CHANGES_EXIT_CODE = 2
 
@@ -27,17 +29,22 @@ async function main(): Promise<void> {
     allowPositionals: true,
     options: { 'exit-code': { type: 'boolean', default: false } },
   })
-  const [command, service, ...rest] = positionals
+  const [command, argument, ...rest] = positionals
   const known =
-    command === 'credentials'
-      ? service !== undefined && rest.length === 0
-      : (command === 'plan' || command === 'apply') && service === undefined
+    command === 'credentials' || command === 'admin'
+      ? argument !== undefined && rest.length === 0
+      : (command === 'plan' || command === 'apply') && argument === undefined
   if (!known) throw new Error(USAGE)
 
   const env = readEnvironment(process.env)
   const api = await connect(env)
-  if (service !== undefined) {
-    console.log(await serviceCredentials(api, env, service))
+  if (argument !== undefined) {
+    if (command === 'admin') {
+      await grantAppsRole(api, argument)
+      console.log(`${argument} can manage apps.`)
+    } else {
+      console.log(await serviceCredentials(api, env, argument))
+    }
     return
   }
   const pending = await runPlan(api, env, command === 'apply')

@@ -11,7 +11,8 @@ export type Application = {
   backchannelLogoutUri: string
 }
 
-type Service = {
+/** What an app says of itself, before the paths of `@coreloom-auth/adonis` are added. */
+export type Service = {
   key: string
   name: string
   description: string
@@ -23,7 +24,14 @@ type Service = {
   webUrl: string
 }
 
-/** Every service that may use Coreloom Auth. A new one is added here, never in Logto's console. */
+/** The application people sign in to from a terminal, and the one of the server it talks to. */
+export const CLI_KEY = 'coreloom-cli'
+export const APPS_SERVER_ID = 'coreloom-apps-server'
+
+/**
+ * The services every stack has. An app can also declare itself, with packages/cli. Never add one in
+ * Logto's console.
+ */
 export function declaredServices(env: Environment): readonly Application[] {
   const services: Service[] = [
     {
@@ -35,13 +43,18 @@ export function declaredServices(env: Environment): readonly Application[] {
       webUrl: env.CREW_WEB_URL,
     },
   ]
-  // The paths are those of `@coreloom-auth/adonis`.
-  return services.map(({ key, name, description, apiUrl, internalApiUrl, webUrl }) => ({
+  return services.map(applicationAt)
+}
+
+/** The paths are those of `@coreloom-auth/adonis`. */
+export function applicationAt(service: Service): Application {
+  const { key, name, description, apiUrl, internalApiUrl, webUrl } = service
+  return {
     ...{ key, name, description },
     redirectUris: [`${apiUrl}/auth/callback`],
     postLogoutRedirectUris: [webUrl],
     backchannelLogoutUri: `${internalApiUrl}/auth/backchannel-logout`,
-  }))
+  }
 }
 
 /** The same, in Logto's own terms. */

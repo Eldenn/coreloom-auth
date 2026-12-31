@@ -4,21 +4,24 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./apps-access": "./src/apps-access.ts",
     "./credentials": "./src/credentials.ts",
     "./environment": "./src/environment.ts",
     "./management-api": "./src/management-api.ts",
     "./services": "./src/services.ts",
+    "./people": "./src/people.ts",
     "./plan": "./src/plan.ts"
   },
   "scripts": {
     "cli": "node --env-file-if-exists=../../.env src/cli.ts",
-    "build": "esbuild src/hub-main.ts --bundle --platform=node --target=node26 --external:pg-native --outfile=build/hub.cjs",
+    "build": "esbuild hub=src/hub-main.ts apps=src/apps-main.ts --bundle --platform=node --target=node26 --external:pg-native --outdir=build --out-extension:.js=.cjs",
     "check-types": "tsc --noEmit",
     "test": "vitest run --dir src",
     "test:live": "node --env-file-if-exists=../../.env node_modules/vitest/vitest.mjs run --dir live"
   },
   "dependencies": {
     "@coreloom-auth/auth-policy": "workspace:*",
+    "jose": "6.3.1",
     "pg": "8.23.1",
     "zod": "4.6.7"
   },

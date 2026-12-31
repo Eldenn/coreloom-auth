@@ -3,7 +3,7 @@ name: Release
 # On every push to main, see .changeset/README.md:
 #   - version: while changesets are pending, opens or updates the pull request that raises versions.
 #   - plan, ci, release: when the version of Coreloom Auth has no release yet, publishes it.
-#   - npm: when the version of @coreloom-auth/adonis is not on npm yet, publishes it.
+#   - npm: when the version of a package is not on npm yet, publishes it.
 # All in one workflow on purpose: a tag pushed with the token of a workflow starts no other one.
 on:
   push:
@@ -138,6 +138,11 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      # One package that fails must not hold back the other.
+      fail-fast: false
+      matrix:
+        package: [adonis, cli]
     permissions:
       contents: read
       # What npm trusts, instead of a token: see .changeset/README.md.
@@ -150,14 +155,14 @@ jobs:
           # No cache: most of the time nothing is installed, and saving an empty one fails.
           node-version: 26.3.0
       - id: package
-        run: sh scripts/plan-npm.sh >>"$GITHUB_OUTPUT"
+        run: sh scripts/plan-npm.sh ${{ matrix.package }} >>"$GITHUB_OUTPUT"
       - if: steps.package.outputs.publish == 'true'
         run: pnpm install --frozen-lockfile
       - if: steps.package.outputs.publish == 'true'
-        run: pnpm --filter @coreloom-auth/adonis check-types && pnpm --filter @coreloom-auth/adonis test
-      - name: Publish @coreloom-auth/adonis
+        run: pnpm --filter @coreloom-auth/${{ matrix.package }} check-types && pnpm --filter @coreloom-auth/${{ matrix.package }} test
+      - name: Publish @coreloom-auth/${{ matrix.package }}
         if: steps.package.outputs.publish == 'true'
         run: |
-          pnpm --filter @coreloom-auth/adonis build
-          pnpm --filter @coreloom-auth/adonis pack --pack-destination "$RUNNER_TEMP"
-          npm publish "$RUNNER_TEMP"/coreloom-auth-adonis-*.tgz --access public
+          pnpm --filter @coreloom-auth/${{ matrix.package }} build
+          pnpm --filter @coreloom-auth/${{ matrix.package }} pack --pack-destination "$RUNNER_TEMP"
+          npm publish "$RUNNER_TEMP"/coreloom-auth-${{ matrix.package }}-*.tgz --access public

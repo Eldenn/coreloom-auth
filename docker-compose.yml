@@ -70,6 +70,31 @@ services:
       timeout: 5s
       retries: 12
 
+  # Declares apps for the coreloom-auth command: see packages/cli/README.md.
+  apps:
+    build:
+      context: .
+      dockerfile: packages/provisioning/Dockerfile
+    entrypoint: ["node", "/app/apps.cjs"]
+    init: true
+    restart: unless-stopped
+    depends_on:
+      logto:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3004:3004"
+    environment:
+      PORT: "3004"
+      DB_URL: postgres://logto:logto@postgres:5432/logto
+      LOGTO_ENDPOINT: http://logto:3001
+      LOGTO_PUBLIC_URL: ${LOGTO_ENDPOINT:-http://localhost:3001}
+      HOST_FROM_LOGTO: host.docker.internal
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3004/v1/configuration"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
   # Catches every email Logto sends: nothing leaves this machine.
   mailpit:
     image: axllent/mailpit:v1.30.2

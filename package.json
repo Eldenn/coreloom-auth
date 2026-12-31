@@ -17,7 +17,8 @@
     "logto:plan": "pnpm --filter @coreloom-auth/provisioning --silent cli plan",
     "logto:apply": "pnpm --filter @coreloom-auth/provisioning --silent cli apply",
     "logto:credentials": "pnpm --filter @coreloom-auth/provisioning --silent cli credentials",
-    "logto:test": "pnpm --filter @coreloom-auth/provisioning test:live",
+    "logto:admin": "pnpm --filter @coreloom-auth/provisioning --silent cli admin",
+    "logto:test": "pnpm --filter @coreloom-auth/provisioning --filter @coreloom-auth/cli test:live",
     "test:e2e": "pnpm --filter @coreloom-auth/login test:e2e",
     "test:hub": "sh scripts/test-hub.sh",
     "logto:down": "docker compose down"

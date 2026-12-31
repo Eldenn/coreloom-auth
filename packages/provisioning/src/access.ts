@@ -24,13 +24,17 @@ export function queriesOf(source: string, variables: Record<string, string>): Qu
 }
 
 /** Lets `secret` in, for as long as it is the one of the installation. Safe to run again. */
-export async function grantAccess(databaseUrl: string, secret: string): Promise<void> {
+export async function grantAccess(
+  databaseUrl: string,
+  secret: string,
+  app = PROVISIONING_APP_ID,
+): Promise<void> {
   const client = new pg.Client({ connectionString: databaseUrl })
   await client.connect()
   try {
     await client.query('begin')
     const internal = `#internal:${randomBytes(16).toString('hex')}`
-    for (const query of queriesOf(ACCESS_SQL, { app: PROVISIONING_APP_ID, secret, internal })) {
+    for (const query of queriesOf(ACCESS_SQL, { app, secret, internal })) {
       await client.query(query)
     }
     await client.query('commit')

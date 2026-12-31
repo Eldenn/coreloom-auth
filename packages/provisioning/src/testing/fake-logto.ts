@@ -9,7 +9,13 @@ export function fakeLogto(initial: { applications?: Stored[] } = {}) {
   const experience: Stored = { signUp: { identifiers: ['username'] } }
   const applications: Stored[] = [...(initial.applications ?? [])]
   const users: Stored[] = []
-  const state = { connectors, templates, experience, applications, users }
+  const resources: (Stored & { scopes: Stored[] })[] = []
+  const roles: Stored[] = []
+  const userRoles: Stored[] = []
+  const state = {
+    ...{ connectors, templates, experience, applications, users },
+    ...{ resources, roles, userRoles },
+  }
   const writes: string[] = []
 
   const read = (path: string): unknown => {
@@ -17,6 +23,9 @@ export function fakeLogto(initial: { applications?: Stored[] } = {}) {
     if (path === '/email-templates') return state.templates
     if (path === '/sign-in-exp') return state.experience
     if (path === '/applications') return state.applications
+    if (path === '/resources?includeScopes=true') return state.resources
+    if (path === '/roles') return state.roles
+    if (/^\/users\/[^/]+\/roles$/.test(path)) return state.userRoles
     if (path.startsWith('/users?')) {
       const email = new URLSearchParams(path.slice('/users?'.length)).get('search.primaryEmail')
       return state.users.filter(({ primaryEmail }) => primaryEmail === email)
@@ -47,6 +56,14 @@ export function fakeLogto(initial: { applications?: Stored[] } = {}) {
     } else if (request.startsWith('DELETE /applications/')) {
       const id = request.slice('DELETE /applications/'.length)
       state.applications = state.applications.filter((application) => application.id !== id)
+    } else if (request === 'POST /resources') {
+      state.resources.push({ id: 'resource', ...body, scopes: [] })
+    } else if (request === 'POST /resources/resource/scopes') {
+      state.resources[0]?.scopes.push({ id: 'scope', ...body })
+    } else if (request === 'POST /roles') {
+      state.roles.push({ id: `role-${state.roles.length}`, ...body })
+    } else if (/^POST \/users\/[^/]+\/roles$/.test(request) && Array.isArray(body.roleIds)) {
+      state.userRoles.push(...body.roleIds.map((id) => ({ id })))
     } else if (request === 'POST /users') {
       state.users.push({ id: `user-${state.users.length}`, ...body })
     } else if (/^PATCH \/users\/[^/]+\/password$/.test(request)) {

@@ -25,6 +25,7 @@ pnpm logto:apply   # applies the settings and declares the services
 | Sign-in page and Logto (OpenID Connect) | http://localhost:3001 |
 | Logto admin console | http://localhost:3002 |
 | Mailpit (every outgoing email) | http://localhost:8026 |
+| What the `coreloom-auth` command talks to | http://localhost:3004 |
 
 The first visit to the console asks you to create its administrator; it is for looking, since the
 settings live in this repository. `pnpm logto:down` stops everything and keeps the data;
@@ -39,7 +40,7 @@ it: [`hub/`](hub/README.md) holds what it reads.
 
 Each pull request says what it changes for people, with `pnpm changeset`. From there, a "version
 packages" pull request keeps itself up to date: merging it publishes the images, the release that goes
-into the Hub's catalog, and `@coreloom-auth/adonis` on npm. See [`.changeset`](.changeset/README.md).
+into the Hub's catalog, and `@coreloom-auth/adonis` and `@coreloom-auth/cli` on npm. See [`.changeset`](.changeset/README.md).
 
 ## The sign-in page
 
@@ -68,6 +69,17 @@ refuses private addresses unless `docker-compose.yml` allows them: see `LOGTO_AL
 `.env.example`. When a session stays open after a sign-out elsewhere, look there first, since Logto
 says nothing about a call that failed.
 
+## Declare an app from its own repository
+
+[`packages/cli`](packages/cli/README.md) is the `coreloom-auth` command. Someone signs in with it, and
+it declares the app its repository describes: nothing changes here. Give an account the right to use
+it with `pnpm logto:admin <email>`.
+
+Logto only opens its Management API to machines, never to people. So the command talks to a small
+server, the service `apps`, which can declare apps and nothing else.
+
+`pnpm logto:plan` reports these apps as not declared in this repository, and leaves them alone.
+
 ## Logto's settings
 
 `packages/provisioning` holds them as code: how people sign in, the password rules, the emails in
@@ -78,9 +90,13 @@ English and French, and the list of services. Running it again changes nothing t
 | `pnpm logto:plan` | Shows what would change; `--exit-code` makes it fail if anything would |
 | `pnpm logto:apply` | Makes those changes |
 | `pnpm logto:credentials crew` | Prints the settings a service needs, **its secret included** |
-| `pnpm logto:test` | Tries the running stack: sign-in of a service, emails |
+| `pnpm logto:admin <email>` | Lets someone manage apps with the `coreloom-auth` command |
+| `pnpm logto:test` | Tries the running stack: sign-in of a service, emails, the `coreloom-auth` command |
 
 ### Add a service
+
+From its own repository, with the `coreloom-auth` command. Or here, for every development stack to
+have it:
 
 1. Declare it in `packages/provisioning/src/services.ts`, and its two addresses in
    `environment.ts` and `.env.example`.
