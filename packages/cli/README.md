@@ -42,7 +42,7 @@ At the root of the repository of the app. It holds no secret: commit it.
 
 | Field | What it is |
 | --- | --- |
-| `id` | Identifies the app. Never change it: the app would get new credentials |
+| `id` | Identifies the app. Never change it: the app would get new credentials. `crew` and `coreloom-cli` are reserved |
 | `name` | Shown to people |
 | `apiUrl` | Public address of the API, which holds the routes of [`@coreloom-auth/adonis`](../adonis/README.md) |
 | `webUrl` | Where the browser returns after a sign-out |

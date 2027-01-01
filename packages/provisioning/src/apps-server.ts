@@ -8,7 +8,7 @@ import { credentialsOf } from './credentials.ts'
 import { webUrl } from './environment.ts'
 import type { ManagementApi } from './management-api.ts'
 import { listApplications, planService } from './plan.ts'
-import { applicationAt } from './services.ts'
+import { applicationAt, RESERVED_KEYS } from './services.ts'
 
 const MAX_BODY_BYTES = 16_384
 const APP_PATH = /^\/v1\/apps\/([a-z][a-z0-9-]{0,63})$/
@@ -82,6 +82,8 @@ function seenFromLogto(url: string, hostFromLogto: string): string {
 }
 
 async function declareApp(key: string, body: unknown, options: AppsServerOptions) {
+  if (RESERVED_KEYS.includes(key))
+    throw new Refusal(409, `"${key}" is reserved: choose another id.`)
   const input = appInput.safeParse(body)
   if (!input.success) throw new Refusal(422, z.prettifyError(input.error))
   const { name, apiUrl } = input.data
@@ -92,8 +94,6 @@ async function declareApp(key: string, body: unknown, options: AppsServerOptions
   })
   const api = await options.connect()
   const applications = await listApplications(api)
-  const taken = applications.find(({ customData }) => customData.coreloomService === key)
-  if (taken && taken.type !== 'Traditional') throw new Refusal(409, `"${key}" is reserved.`)
   const changes = planService(api, applications, app)
   for (const change of changes) await change.apply()
   return {

@@ -3,7 +3,7 @@ import type { ManagementApi } from './management-api.ts'
 import { matches } from './matches.ts'
 import { findPerson } from './people.ts'
 import { findApplication, listApplications } from './plan.ts'
-import { CLI_KEY } from './services.ts'
+import { APPS_SERVER_ID, CLI_KEY } from './services.ts'
 
 // Logto never lets a person use its Management API, only machines. So people get a permission of
 // ours, on a resource of ours, and the server of apps-server.ts acts for them.
@@ -29,6 +29,18 @@ const CLI_APPLICATION = {
   // Logto accepts any port on this address, as RFC 8252 asks: the command takes a free one.
   oidcClientMetadata: { redirectUris: ['http://127.0.0.1/callback'], postLogoutRedirectUris: [] },
   customData: { coreloomService: CLI_KEY },
+}
+
+const SERVER_APPLICATION = {
+  name: 'Coreloom apps server',
+  description: 'Declares apps for the coreloom-auth command.',
+}
+
+/** Tells the server apart in the console: its access is made with the name of the provisioning. */
+export async function nameServer(api: ManagementApi): Promise<void> {
+  const current = (await listApplications(api)).find(({ id }) => id === APPS_SERVER_ID)
+  if (!current || matches(current, SERVER_APPLICATION)) return
+  await api.send('PATCH', `/applications/${APPS_SERVER_ID}`, SERVER_APPLICATION)
 }
 
 /** Gives Logto what the command needs, and returns its client id. Safe to run again. */

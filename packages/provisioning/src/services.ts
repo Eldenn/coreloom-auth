@@ -28,6 +28,10 @@ export type Service = {
 export const CLI_KEY = 'coreloom-cli'
 export const APPS_SERVER_ID = 'coreloom-apps-server'
 
+const CREW_KEY = 'crew'
+/** What an app cannot call itself: it would take the sign-ins and the secret of a service from here. */
+export const RESERVED_KEYS: readonly string[] = [CLI_KEY, CREW_KEY]
+
 /**
  * The services every stack has. An app can also declare itself, with packages/cli. Never add one in
  * Logto's console.
@@ -35,7 +39,7 @@ export const APPS_SERVER_ID = 'coreloom-apps-server'
 export function declaredServices(env: Environment): readonly Application[] {
   const services: Service[] = [
     {
-      key: 'crew',
+      key: CREW_KEY,
       name: 'Coreloom Crew',
       description: 'Tasks, for people and their teams of agents.',
       apiUrl: env.CREW_API_URL,

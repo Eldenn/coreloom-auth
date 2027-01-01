@@ -7,9 +7,12 @@ import {
   SignJWT,
 } from 'jose'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
-import { APPS_RESOURCE, APPS_SCOPE, grantAppsRole, prepareCli } from './apps-access.ts'
+import { APPS_RESOURCE, APPS_SCOPE, grantAppsRole, nameServer, prepareCli } from './apps-access.ts'
 import { createAppsServer } from './apps-server.ts'
+import { readEnvironment } from './environment.ts'
+import { APPS_SERVER_ID, declaredServices } from './services.ts'
 import { fakeLogto } from './testing/fake-logto.ts'
+import { SETTINGS } from './testing/settings.ts'
 
 const ISSUER = 'http://localhost:3001/oidc'
 const APP = { name: 'Notes', apiUrl: 'http://localhost:3335', webUrl: 'http://localhost:5175' }
@@ -122,15 +125,25 @@ describe('the server of the command', () => {
     })
   })
 
-  it('never touches its own application', async () => {
-    await prepareCli(logto.api)
-    logto.writes.length = 0
-    expect((await put('coreloom-cli', await tokenWith())).status).toBe(409)
+  it.each([
+    'coreloom-cli',
+    ...declaredServices(readEnvironment(SETTINGS)).map(({ key }) => key),
+  ])('never touches "%s", which is declared here', async (key) => {
+    expect((await put(key, await tokenWith())).status).toBe(409)
     expect(logto.writes).toEqual([])
   })
 })
 
 describe('the access of the command', () => {
+  it('names the server once', async () => {
+    const server = { id: APPS_SERVER_ID, name: 'Coreloom provisioning', type: 'MachineToMachine' }
+    logto = fakeLogto({ applications: [{ ...server, customData: {} }] })
+    await nameServer(logto.api)
+    await nameServer(logto.api)
+    expect(logto.writes).toEqual([`PATCH /applications/${APPS_SERVER_ID}`])
+    expect(logto.state.applications[0]).toMatchObject({ name: 'Coreloom apps server' })
+  })
+
   it('is prepared once', async () => {
     expect(await prepareCli(logto.api)).toBe('app-0')
     logto.writes.length = 0

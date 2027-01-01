@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { createRemoteJWKSet } from 'jose'
 import { grantAccess } from './access.ts'
-import { prepareCli } from './apps-access.ts'
+import { nameServer, prepareCli } from './apps-access.ts'
 import { createAppsServer } from './apps-server.ts'
 import { readAppsServerSettings } from './environment.ts'
 import { connect } from './management-api.ts'
@@ -18,9 +18,11 @@ async function main() {
       LOGTO_M2M_APP_ID: APPS_SERVER_ID,
       LOGTO_M2M_APP_SECRET: secret,
     })
+  const api = await connectNow()
+  await nameServer(api)
   const server = createAppsServer({
     issuer: `${env.LOGTO_PUBLIC_URL}/oidc`,
-    clientId: await prepareCli(await connectNow()),
+    clientId: await prepareCli(api),
     keys: createRemoteJWKSet(new URL(`${env.LOGTO_ENDPOINT}/oidc/jwks`)),
     hostFromLogto: env.HOST_FROM_LOGTO,
     connect: connectNow,
