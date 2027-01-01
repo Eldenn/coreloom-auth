@@ -30,13 +30,23 @@ export async function saveSession(session: Session): Promise<void> {
   await rename(draft, file)
 }
 
+/** Signing in again is enough to go on. */
+export class SignInNeeded extends Error {
+  /** The server of the sign-in that ended, when there was one. */
+  readonly url: string | undefined
+  constructor(message: string, url?: string, options?: ErrorOptions) {
+    super(message, options)
+    this.url = url
+  }
+}
+
 async function readSession(): Promise<Session> {
   const content = await readFile(sessionFile(), 'utf8').catch(() => undefined)
-  if (content === undefined) throw new Error('Sign in first: coreloom-auth login')
+  if (content === undefined) throw new SignInNeeded('Sign in first: coreloom-auth login')
   try {
     return sessionSchema.parse(JSON.parse(content))
   } catch {
-    throw new Error('The saved sign-in cannot be read. Sign in again: coreloom-auth login')
+    throw new SignInNeeded('The saved sign-in cannot be read. Sign in again: coreloom-auth login')
   }
 }
 
@@ -49,8 +59,11 @@ export function discover({ issuer, clientId }: Pick<ServerConfiguration, 'issuer
 export type Access = { session: Session; token: string; mayManageApps: boolean }
 
 /** A token for the server of the apps, which lasts a few minutes and is never written anywhere. */
-export async function openAccess(): Promise<Access> {
+export async function openAccess(url?: string): Promise<Access> {
   const session = await readSession()
+  if (url !== undefined && url !== session.url) {
+    throw new SignInNeeded(`Sign in on ${url} first: coreloom-auth login --url ${url}`, url)
+  }
   const { resource, scope } = session
   const configuration = await discover(session)
   let tokens: oidc.TokenEndpointResponse
@@ -59,7 +72,11 @@ export async function openAccess(): Promise<Access> {
     tokens = await oidc.refreshTokenGrant(configuration, session.refreshToken, { resource })
   } catch (cause) {
     if (!(cause instanceof oidc.ResponseBodyError)) throw cause
-    throw new Error('Your sign-in has expired. Sign in again: coreloom-auth login', { cause })
+    throw new SignInNeeded(
+      'Your sign-in has expired. Sign in again: coreloom-auth login',
+      session.url,
+      { cause },
+    )
   }
   // Logto gives a new one each time, and the old one stops working.
   if (tokens.refresh_token) await saveSession({ ...session, refreshToken: tokens.refresh_token })
