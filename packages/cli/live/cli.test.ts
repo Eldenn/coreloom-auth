@@ -1,6 +1,6 @@
 // Runs against the stack of docker-compose.yml, once `pnpm logto:access` has given access to it.
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { parseEnv } from 'node:util'
@@ -35,7 +35,8 @@ beforeAll(async () => {
   writeFileSync(path.join(root, '.env'), 'PORT=3335\nOIDC_CLIENT_ID=\n')
   const app = { apiUrl: 'http://localhost:3335', webUrl: 'http://localhost:5175' }
   const manifest = { id, name: 'Live test', ...app, envFile: '.env' }
-  writeFileSync(path.join(root, 'coreloom-auth.json'), JSON.stringify(manifest))
+  mkdirSync(path.join(root, '.coreloom'))
+  writeFileSync(path.join(root, '.coreloom/auth.json'), JSON.stringify(manifest))
 })
 afterAll(async () => {
   const app = findApplication(await listApplications(api), id)

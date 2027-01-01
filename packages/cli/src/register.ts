@@ -5,7 +5,7 @@ import { resolveEnvFile, writeVariables } from './env-file.ts'
 import { declareApp } from './server.ts'
 import { missingRole, openAccess } from './session.ts'
 
-export const MANIFEST = 'coreloom-auth.json'
+export const MANIFEST = '.coreloom/auth.json'
 
 const address = z.url({ protocol: /^https?$/ })
 const manifestSchema = z.strictObject({

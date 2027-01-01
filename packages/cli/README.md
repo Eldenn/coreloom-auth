@@ -12,7 +12,7 @@ pnpm coreloom-auth apps register
 | --- | --- |
 | `login` | Signs you in with your browser. `--url` gives another address than `http://localhost:3004` |
 | `whoami` | Shows who is signed in, and whether they may manage apps |
-| `apps register` | Declares the app of `coreloom-auth.json`, or updates it, and fills in its `.env` file |
+| `apps register` | Declares the app of `.coreloom/auth.json`, or updates it, and fills in its `.env` file |
 | `logout` | Signs out on this machine |
 
 ## Who may use it
@@ -26,9 +26,10 @@ pnpm logto:admin ada@example.com
 
 Then sign in again. When the role is taken back, access ends within ten minutes.
 
-## `coreloom-auth.json`
+## `.coreloom/auth.json`
 
-At the root of the repository of the app. It holds no secret: commit it.
+In the repository of the app, next to the settings of the other Coreloom commands. It holds no secret:
+commit it. Run the command from the folder that holds `.coreloom`: `envFile` starts from there too.
 
 ```json
 {

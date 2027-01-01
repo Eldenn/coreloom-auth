@@ -9,7 +9,7 @@ const DEFAULT_URL = 'http://localhost:3004'
 const USAGE = `Usage: coreloom-auth <command>
   login [--url <address>]  sign in with your browser (${DEFAULT_URL} unless told otherwise)
   whoami                   show who is signed in, and whether they may manage apps
-  apps register            declare the app of coreloom-auth.json, and fill in its .env file
+  apps register            declare the app of .coreloom/auth.json, and fill in its .env file
   logout                   sign out on this machine`
 
 async function main(): Promise<void> {
