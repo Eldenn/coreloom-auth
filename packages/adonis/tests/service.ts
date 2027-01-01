@@ -64,6 +64,8 @@ export async function startService({
   handler.use([() => import('@adonisjs/session/session_middleware')])
   await handler.boot()
   const server = createServer(handler.handle.bind(handler))
+  // The next test starts another service on this port: `fetch` must not keep a connection to this one.
+  server.maxRequestsPerSocket = 1
   await new Promise<void>((resolve) =>
     server.listen(Number(new URL(config.apiUrl).port), host, resolve),
   )
