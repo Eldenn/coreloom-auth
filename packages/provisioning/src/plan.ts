@@ -3,7 +3,13 @@ import { emailTemplates, SMTP_CONNECTOR_ID, smtpConfig } from './emails.ts'
 import type { Environment, MailServer } from './environment.ts'
 import type { ManagementApi } from './management-api.ts'
 import { matches } from './matches.ts'
-import { applicationOf, declaredServices, type Application as Service } from './services.ts'
+import {
+  APPS_SERVER_ID,
+  applicationOf,
+  CLI_KEY,
+  declaredServices,
+  type Application as Service,
+} from './services.ts'
 import { signInExperience } from './sign-in-experience.ts'
 
 export type Change = {
@@ -164,9 +170,10 @@ function undeclared(
   applications: readonly Application[],
   services: readonly Service[],
 ) {
-  const keys = new Set<unknown>(services.map(({ key }) => key))
+  const keys = new Set<unknown>([CLI_KEY, ...services.map(({ key }) => key)])
+  const ownIds = [ownId, APPS_SERVER_ID]
   return applications
-    .filter(({ id, customData }) => id !== ownId && !keys.has(customData.coreloomService))
+    .filter(({ id, customData }) => !ownIds.includes(id) && !keys.has(customData.coreloomService))
     .map(({ id, name }) => `application "${name}" (${id}) is not declared in this repository`)
 }
 

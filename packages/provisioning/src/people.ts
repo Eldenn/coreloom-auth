@@ -10,6 +10,18 @@ export type SavedPerson =
   /** The rules the password misses. */
   | { ok: false; rules: PasswordRuleCode[] }
 
+export async function findPerson(
+  api: ManagementApi,
+  email: string,
+): Promise<{ id: string } | undefined> {
+  const query = new URLSearchParams({
+    'search.primaryEmail': email,
+    'mode.primaryEmail': 'exact',
+    isCaseSensitive: 'false',
+  })
+  return (await api.get(`/users?${query}`, peopleOutput))[0]
+}
+
 /** Creates the account of someone, or gives a new password to the one that has this email. */
 export async function savePerson(
   api: ManagementApi,
@@ -19,21 +31,13 @@ export async function savePerson(
   const rules = validatePassword(password, { email, ...(name && { name }) })
   if (rules.length > 0) return { ok: false, rules }
 
-  const find = async () => {
-    const query = new URLSearchParams({
-      'search.primaryEmail': email,
-      'mode.primaryEmail': 'exact',
-      isCaseSensitive: 'false',
-    })
-    return (await api.get(`/users?${query}`, peopleOutput))[0]
-  }
-  const current = await find()
+  const current = await findPerson(api, email)
   if (current) {
     await api.send('PATCH', `/users/${current.id}/password`, { password })
     return { ok: true, id: current.id, created: false }
   }
   await api.send('POST', '/users', { primaryEmail: email, password, ...(name && { name }) })
-  const created = await find()
+  const created = await findPerson(api, email)
   if (!created) throw new Error('Logto did not keep the account')
   return { ok: true, id: created.id, created: true }
 }

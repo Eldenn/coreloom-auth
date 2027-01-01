@@ -1,11 +1,12 @@
 # Changesets
 
-Two things are released here, each with its own version:
+Three things are released here, each with its own version:
 
 | Package to choose | What it stands for |
 | --- | --- |
 | `@coreloom-auth/login` | Coreloom Auth itself, as the Hub installs it: the pages, Logto, its settings and `hub/` |
 | `@coreloom-auth/adonis` | The package a service installs, on npm |
+| `@coreloom-auth/cli` | The `coreloom-auth` command, on npm |
 
 Every pull request adds a file here that says what changes for the people who use them:
 
@@ -25,7 +26,7 @@ Then everything happens in `.github/workflows/release.yml`, on each push to `mai
 1. While changesets are pending, it opens or updates the "version packages" pull request, which raises
    the versions and writes the changelogs.
 2. Merging that pull request is the release. For Coreloom Auth, the whole CI runs, then the images,
-   the tag and the files of the Hub are published. For the package, npm receives it.
+   the tag and the files of the Hub are published. For the other two, npm receives it.
 
 A release that failed starts again with "Run workflow" on `main`, or with the next push.
 
@@ -36,7 +37,8 @@ the package, "Trusted publisher": GitHub Actions, `Eldenn`, `coreloom-auth`, `re
 `npm publish` allowed. npm forgets it after 48 hours if nothing was published with it, so set it just
 before merging a version.
 
-npm only offers this for a package that exists. The very first version is published by hand:
+npm only offers this for a package that exists. The very first version is published by hand, here for
+`@coreloom-auth/adonis`:
 
 ```bash
 pnpm install && pnpm --filter @coreloom-auth/adonis build

@@ -5,8 +5,9 @@ How to work on Coreloom Auth, for coding agents and people.
 ## What this is
 
 One account for every Coreloom service: self-hosted Logto, a sign-in page and an account center on
-top of it, and a package that connects an AdonisJS service. There is no API of our own here: Logto
-already provides the ones the two apps need.
+top of it, a package that connects an AdonisJS service, and a command that declares an app from its
+own repository. Logto already provides the APIs the two apps need. The only one of our own is the small
+server that command talks to, in development.
 
 ## Map
 
@@ -20,6 +21,7 @@ already provides the ones the two apps need.
 | `apps/logto` | Logto's image, with the relay that tells apps when someone signs out | here |
 | `hub/` | What Coreloom Hub reads to install all this | here |
 | `packages/adonis` | `@coreloom-auth/adonis`, what a service installs | here |
+| `packages/cli` | `@coreloom-auth/cli`, the `coreloom-auth` command; its server is `apps-server.ts` in `packages/provisioning` | here |
 | `apps/account` | Account center | next |
 
 ## Rules
@@ -47,6 +49,8 @@ already provides the ones the two apps need.
 - Allow Logto to call exact private addresses only, with `SSRF_ALLOWED_ADDRESSES`: never turn its
   protection off. Installed by the Hub, it only calls `127.0.0.1`: `apps/logto/relay.mjs` must never
   lead anywhere but to an app next to it.
+- The server of `packages/cli` only declares apps and reads their credentials, for people who hold its
+  role: never let it reach accounts, and never publish its port beyond this machine.
 - Logto does not check the passwords given through its API: go through `savePerson`.
 - Never turn on Logto's `DEV_FEATURES_ENABLED`.
 - Never expose Logto's admin console publicly.
@@ -66,7 +70,7 @@ pnpm lint && pnpm check-types && pnpm test && pnpm build
 
 When `hub/`, a `Dockerfile` or `packages/provisioning` changes, also run `pnpm test:hub`.
 
-When `docker-compose.yml`, `apps/login`, `packages/adonis` or `packages/provisioning` changes, also run the stack:
+When `docker-compose.yml`, `apps/login`, `packages/adonis`, `packages/cli` or `packages/provisioning` changes, also run the stack:
 
 ```bash
 pnpm logto:up && pnpm logto:check && pnpm logto:access && pnpm logto:apply && pnpm logto:test && pnpm test:e2e
