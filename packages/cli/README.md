@@ -3,13 +3,21 @@
 Declares the app of a repository in Coreloom Auth, and gives it the credentials to sign people in.
 
 ```bash
-pnpm add -D @coreloom-auth/cli
-pnpm coreloom-auth login
-pnpm coreloom-auth apps register
+npx @coreloom-auth/cli init
 ```
+
+Run it in the repository of the app, with the stack of coreloom-auth running. It:
+
+1. reads the name, addresses and `.env` file of the app from the repository, asks for what it cannot
+   find, and shows the result before going on;
+2. signs you in with your browser, unless you already are;
+3. declares the app, fills in its `.env` file, and writes `.coreloom/auth.json`.
+
+Run it again at any time: it then follows `.coreloom/auth.json` and asks nothing about the app.
 
 | Command | What it does |
 | --- | --- |
+| `init` | Does everything above. `--url` as for `login` |
 | `login` | Signs you in with your browser. `--url` gives another address than `http://localhost:3004` |
 | `whoami` | Shows who is signed in, and whether they may manage apps |
 | `apps register` | Declares the app of `.coreloom/auth.json`, or updates it, and fills in its `.env` file |
@@ -24,12 +32,12 @@ coreloom-auth repository, once the account exists:
 pnpm logto:admin ada@example.com
 ```
 
-Then sign in again. When the role is taken back, access ends within ten minutes.
+`init` waits for it, then goes on. With the other commands, sign in again. When the role is taken back, access ends within ten minutes.
 
 ## `.coreloom/auth.json`
 
 In the repository of the app, next to the settings of the other Coreloom commands. It holds no secret:
-commit it. Run the command from the folder that holds `.coreloom`: `envFile` starts from there too.
+commit it. `init` writes it. Run `apps register` from the folder that holds `.coreloom`: `envFile` starts from there too.
 
 ```json
 {

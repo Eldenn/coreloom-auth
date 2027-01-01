@@ -11,6 +11,7 @@ import { findPerson, savePerson } from '@coreloom-auth/provisioning/people'
 import { findApplication, listApplications } from '@coreloom-auth/provisioning/plan'
 import { afterAll, beforeAll, expect, it } from 'vitest'
 import { z } from 'zod'
+import { init } from '../src/init.ts'
 import { login } from '../src/login.ts'
 import { register } from '../src/register.ts'
 import { logout, whoami } from '../src/session.ts'
@@ -118,4 +119,48 @@ it('declares the app of a repository for an administrator only', async () => {
 
   expect(await logout()).toBe('Signed out.')
   await expect(whoami()).rejects.toThrow(/Sign in first/)
+}, 60_000)
+
+it('does everything with one command, from a repository that says nothing of Coreloom Auth', async () => {
+  const project = path.join(root, 'project')
+  const appId = `${id}-init`
+  mkdirSync(path.join(project, 'apps/api'), { recursive: true })
+  execFileSync('git', ['init', '-q'], { cwd: project })
+  writeFileSync(path.join(project, '.gitignore'), '.env\n')
+  writeFileSync(path.join(project, 'package.json'), JSON.stringify({ name: appId }))
+  const addresses = 'API_URL=http://localhost:3336\nAPP_URL=http://localhost:5177\n'
+  writeFileSync(path.join(project, 'apps/api/.env'), addresses)
+  const questions: string[] = []
+  let failed: unknown
+  const options = {
+    ...{ url: undefined, defaultUrl: SERVER },
+    ask: async (question: string, suggestion = '') => {
+      questions.push(question)
+      if (question.includes('logto:admin')) await grantAppsRole(api, email)
+      return suggestion
+    },
+    open: (address: string) => {
+      signInAt(address).catch((error) => {
+        failed = error
+      })
+    },
+  }
+  try {
+    expect(await init(path.join(project, 'apps/api'), options)).toMatch(/is declared/)
+    expect(questions).toEqual([
+      expect.stringContaining('Declare this app?'),
+      expect.stringContaining(`pnpm logto:admin ${email}`),
+    ])
+    const app = findApplication(await listApplications(api), appId)
+    const written = parseEnv(readFileSync(path.join(project, 'apps/api/.env'), 'utf8'))
+    expect(written).toMatchObject({ OIDC_CLIENT_ID: app?.id, APP_URL: 'http://localhost:5177' })
+
+    // Again, with nobody to answer.
+    const again = await init(project, { ...options, ask: undefined })
+    expect(again).toMatch(/was already declared/)
+  } finally {
+    const app = findApplication(await listApplications(api), appId)
+    if (app) await api.send('DELETE', `/applications/${app.id}`, undefined)
+  }
+  expect(failed).toBeUndefined()
 }, 60_000)
