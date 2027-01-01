@@ -19,8 +19,10 @@ const FAILED = page(
 type Return = { url: URL; finish: (page: string) => void }
 
 /** Waits on this machine for the browser to come back from Logto. */
-async function listenForReturn(state: string) {
+export async function listenForReturn(state: string) {
   const server = createServer()
+  // Browsers open connections ahead and leave them idle: they must not keep the command running.
+  server.on('connection', (socket) => socket.unref())
   const signal = AbortSignal.timeout(LOGIN_TIMEOUT_MS)
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')

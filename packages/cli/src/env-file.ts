@@ -17,13 +17,18 @@ export function withVariables(content: string, variables: Record<string, string>
 
 function gitIgnores(file: string): Promise<boolean> {
   return new Promise((resolve, reject) => {
-    execFile('git', ['check-ignore', '-q', '--', file], { cwd: path.dirname(file) }, (error) => {
+    // In English, to recognize the message below.
+    const options = { cwd: path.dirname(file), env: { ...process.env, LC_ALL: 'C' } }
+    execFile('git', ['check-ignore', '-q', '--', file], options, (error, _output, problem) => {
       if (!error) resolve(true)
       else if (error.code === 1) resolve(false)
-      // Not a repository: nothing can be committed.
-      else if (error.code === 128) resolve(true)
-      else
-        reject(new Error('git is needed to check that the .env file is ignored', { cause: error }))
+      // Nothing can be committed. Git gives the same code when it fails inside a repository.
+      else if (error.code === 128 && problem.includes('not a git repository')) resolve(true)
+      else {
+        const reason = problem.trim() || 'is it installed?'
+        const message = `git could not say whether the .env file is ignored: ${reason}`
+        reject(new Error(message, { cause: error }))
+      }
     })
   })
 }

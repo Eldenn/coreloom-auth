@@ -42,8 +42,10 @@ async function checkAccess(request: IncomingMessage, options: AppsServerOptions)
     audience: APPS_RESOURCE,
     requiredClaims: ['exp', 'sub'],
   }).catch((error: unknown) => {
-    // Anything else is Logto that does not answer, not a bad token.
-    const isRefused = error instanceof errors.JOSEError && !(error instanceof errors.JWKSTimeout)
+    // Anything else is Logto that does not give its keys, not a bad token.
+    const isRefused =
+      error instanceof errors.JOSEError &&
+      !['ERR_JWKS_TIMEOUT', 'ERR_JWKS_INVALID', 'ERR_JOSE_GENERIC'].includes(error.code)
     throw isRefused ? new Refusal(401, 'This sign-in is not valid any more.') : error
   })
   if (payload.client_id !== clientId) throw new Refusal(401, 'This sign-in is for another app.')
@@ -74,7 +76,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
 /** From its container, Logto does not reach this machine at `localhost`. */
 function seenFromLogto(url: string, hostFromLogto: string): string {
   const address = new URL(url)
-  if (!['localhost', '127.0.0.1'].includes(address.hostname)) return url
+  if (!['localhost', '127.0.0.1', '[::1]'].includes(address.hostname)) return url
   address.hostname = hostFromLogto
   return address.href.replace(/\/+$/, '')
 }

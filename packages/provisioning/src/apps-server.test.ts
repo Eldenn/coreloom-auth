@@ -1,4 +1,11 @@
-import { createLocalJWKSet, exportJWK, generateKeyPair, SignJWT } from 'jose'
+import {
+  createLocalJWKSet,
+  errors,
+  exportJWK,
+  generateKeyPair,
+  type JWTVerifyGetKey,
+  SignJWT,
+} from 'jose'
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { APPS_RESOURCE, APPS_SCOPE, grantAppsRole, prepareCli } from './apps-access.ts'
 import { createAppsServer } from './apps-server.ts'
@@ -11,10 +18,12 @@ const { privateKey, publicKey } = await generateKeyPair('ES384')
 const stranger = await generateKeyPair('ES384')
 
 let logto = fakeLogto()
+const logtoKeys = createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), alg: 'ES384' }] })
+let keys: JWTVerifyGetKey = logtoKeys
 const server = createAppsServer({
   issuer: ISSUER,
   clientId: 'cli',
-  keys: createLocalJWKSet({ keys: [{ ...(await exportJWK(publicKey)), alg: 'ES384' }] }),
+  keys: (header, token) => keys(header, token),
   hostFromLogto: 'host.docker.internal',
   connect: async () => logto.api,
 })
@@ -29,6 +38,7 @@ beforeAll(async () => {
 afterAll(() => server.close())
 beforeEach(() => {
   logto = fakeLogto()
+  keys = logtoKeys
 })
 
 type Claims = { issuer?: string; audience?: string; client?: string; scope?: string; exp?: string }
@@ -93,6 +103,23 @@ describe('the server of the command', () => {
   ])('refuses %s', async (_what, body, status) => {
     expect((await put('notes', await tokenWith(), body)).status).toBe(status)
     expect(logto.writes).toEqual([])
+  })
+
+  it('does not blame the sign-in when Logto does not give its keys', async () => {
+    keys = async () => {
+      throw new errors.JOSEError('Expected 200 OK from the JSON Web Key Set HTTP response')
+    }
+    expect((await put('notes', await tokenWith())).status).toBe(500)
+    expect(logto.writes).toEqual([])
+  })
+
+  it.each(['localhost', '127.0.0.1', '[::1]'])('tells Logto how to reach %s', async (host) => {
+    await put('notes', await tokenWith(), { ...APP, apiUrl: `http://${host}:3335` })
+    expect(logto.state.applications[0]).toMatchObject({
+      oidcClientMetadata: {
+        backchannelLogoutUri: 'http://host.docker.internal:3335/auth/backchannel-logout',
+      },
+    })
   })
 
   it('never touches its own application', async () => {

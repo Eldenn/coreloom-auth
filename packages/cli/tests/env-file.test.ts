@@ -42,6 +42,16 @@ describe('the file of the secret', () => {
     await expect(resolveEnvFile(root, 'api/settings')).rejects.toThrow(/not ignored by git/)
   })
 
+  it('is refused when git cannot answer', async () => {
+    writeFileSync(path.join(root, '.git/config'), 'broken [')
+    await expect(resolveEnvFile(root, 'api/settings')).rejects.toThrow(/git could not say/)
+  })
+
+  it('is accepted where there is no repository', async () => {
+    const folder = mkdtempSync(path.join(tmpdir(), 'coreloom-auth-'))
+    expect(path.basename(await resolveEnvFile(folder, '.env'))).toBe('.env')
+  })
+
   it('is refused outside the folder, a link included', async () => {
     await expect(resolveEnvFile(root, '../.env')).rejects.toThrow(/outside/)
     symlinkSync(tmpdir(), path.join(root, 'link'))
