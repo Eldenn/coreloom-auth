@@ -1,6 +1,6 @@
 {
   "name": "@coreloom-auth/cli",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Declares the app of a repository in Coreloom Auth, from a terminal.",
   "license": "MIT",
   "repository": {
